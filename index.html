@@ -1,0 +1,3134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>검 강화하기 업그레이드 — 웹 버전</title>
+  <style>
+    /*
+     * 3 possible looks:
+     * 1. Warm dark blacksmith forge (charcoal-brown ground #17120e, brass gold #f5c542, fiery orange button #ff7a18)
+     * 2. Parchment alchemy scroll (cream paper, ink brown, wax seal red)
+     * 3. Retro green CRT arcade cabinet (phosphor green on black, pixel grid)
+     * Chosen: Warm dark blacksmith forge matching the exact layout & colors of the user's screenshots,
+     * fixed single-viewport screen with zero outer scroll, crisp modals for Stats / Ranking / Odds /
+     * Codex / Settings / Scroll Shop.
+     */
+    :root {
+      --bg: #0b0b0e;
+      --card: rgba(20, 20, 24, 0.9);
+      --card-2: rgba(14, 14, 17, 0.96);
+      --line: rgba(212, 181, 128, 0.16);
+      --text: #f3efe8;
+      --muted: #989288;
+      --gold: #d9b878;
+      --ok: #65c49b;
+      --keep: #9e9b95;
+      --down: #d99457;
+      --bad: #c96868;
+      --blue: #7ea8c9;
+      --blue-bg: rgba(22, 27, 34, 0.85);
+      --blue-line: rgba(126, 168, 201, 0.3);
+      --orange-1: #e5c687;
+      --orange-2: #a88244;
+      --font-body: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-serif: "Hahmlet", Georgia, serif;
+      --font-mono: "JetBrains Mono", "Pretendard", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      overscroll-behavior: none;
+    }
+
+    body {
+      background:
+        radial-gradient(500px 320px at 50% 30%, rgba(217, 184, 120, 0.08), transparent 72%),
+        radial-gradient(500px 260px at 50% 96%, rgba(217, 184, 120, 0.05), transparent 74%),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 28px),
+        linear-gradient(180deg, #101014 0%, #0a0a0d 55%, #0e0d11 100%);
+      padding: calc(8px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      min-height: 0;
+    }
+
+    @media (min-width: 820px) {
+      .app { max-width: 520px; }
+    }
+
+    /* Top HUD row */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 197, 66, 0.34);
+      background: rgba(34, 26, 18, 0.88);
+      color: var(--gold);
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      min-height: 36px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill.scroll-pill {
+      border-color: rgba(239, 83, 80, 0.38);
+      color: #f4eef0;
+      background: rgba(38, 22, 24, 0.86);
+    }
+    .rebirth-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 215, 0, 0.62);
+      background: linear-gradient(135deg, rgba(98, 72, 16, 0.92), rgba(44, 31, 8, 0.94));
+      color: #ffe28a;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-height: 30px;
+      letter-spacing: -0.2px;
+      box-shadow: 0 0 12px rgba(255, 200, 60, 0.22);
+      user-select: none;
+    }
+    .hud-top .pill, .hud-top .rebirth-badge { min-width: 0; }
+    @media (max-width: 380px) {
+      .hud-top { gap: 4px; }
+      .pill { font-size: 12px; padding: 6px 9px; gap: 4px; min-height: 34px; }
+      .rebirth-badge { font-size: 10.5px; padding: 4px 7px; gap: 3px; }
+    }
+    /* 5 menu buttons row — minimal editorial underline strip */
+    .menu-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      padding: 2px 0;
+      border-top: 1px solid rgba(217, 184, 120, 0.14);
+      border-bottom: 1px solid rgba(217, 184, 120, 0.14);
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .menu-btn {
+      min-height: 32px;
+      border-radius: 6px;
+      border: 0;
+      background: transparent;
+      color: #bdb6aa;
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 0 2px;
+      white-space: nowrap;
+      transition: color 0.14s ease, background 0.14s ease;
+    }
+    .menu-btn:active { color: var(--gold); background: rgba(217, 184, 120, 0.08); }
+
+    /* Museum pedestal stage with hairline corners */
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      border-radius: 6px;
+      background:
+        radial-gradient(240px 210px at 50% 48%, var(--blade-glow, rgba(217, 184, 120, 0.14)), transparent 72%),
+        linear-gradient(180deg, rgba(20, 20, 25, 0.92), rgba(11, 11, 14, 0.98));
+      border: 1px solid rgba(217, 184, 120, 0.18);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.55);
+      padding: 12px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(217, 184, 120, 0.09);
+      pointer-events: none;
+    }
+
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .stage.flash-ok::after { background: radial-gradient(circle at 50% 48%, rgba(46, 204, 113, 0.3), transparent 65%); opacity: 1; }
+    .stage.flash-super::after { background: radial-gradient(circle at 50% 48%, rgba(245, 197, 66, 0.38), transparent 65%); opacity: 1; }
+    .stage.flash-keep::after { background: radial-gradient(circle at 50% 48%, rgba(245, 158, 11, 0.24), transparent 65%); opacity: 1; }
+    .stage.flash-bad::after { background: radial-gradient(circle at 50% 48%, rgba(239, 83, 80, 0.36), transparent 65%); opacity: 1; }
+
+    .stage-title {
+      text-align: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .stage-lv {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--tier-color, #d9b878);
+      letter-spacing: 0.5px;
+    }
+    .stage-name {
+      margin-top: 3px;
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      color: #f8f5ef;
+      letter-spacing: -0.2px;
+    }
+    .stage-sub {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+
+    .sword-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 76px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sword-ring {
+      position: absolute;
+      width: 174px;
+      height: 174px;
+      border-radius: 50%;
+      border: 1.5px dashed var(--tier-color, rgba(56, 189, 248, 0.45));
+      opacity: 0.34;
+      pointer-events: none;
+      animation: ring-spin 22s linear infinite;
+    }
+    @keyframes ring-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .sword-svg {
+      position: relative;
+      z-index: 2;
+      height: 98%;
+      max-height: 232px;
+      width: auto;
+      max-width: 92%;
+      object-fit: contain;
+      mix-blend-mode: screen;
+      -webkit-mask-image: radial-gradient(ellipse 46% 50% at 50% 50%, #000 72%, transparent 100%);
+      mask-image: radial-gradient(ellipse 46% 50% at 50% 50%, #000 72%, transparent 100%);
+      filter: drop-shadow(0 0 22px var(--blade-glow, rgba(217, 184, 120, 0.32)));
+      animation: sword-float 3.2s ease-in-out infinite;
+      transition: transform 0.2s cubic-bezier(.22, 1, .36, 1), filter 0.25s ease;
+    }
+    @keyframes sword-float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .sword-wrap.shake .sword-svg { animation: forge-hit 0.36s ease; }
+    .sword-wrap.pop .sword-svg { animation: forge-pop 0.46s cubic-bezier(.16, 1, .3, 1); }
+    .sword-wrap.break .sword-svg { animation: forge-break 0.48s ease; }
+
+    @keyframes forge-hit {
+      0% { transform: translate(0, 0) rotate(0); }
+      22% { transform: translate(-8px, 6px) rotate(-6deg); }
+      48% { transform: translate(7px, -3px) rotate(5deg); }
+      72% { transform: translate(-4px, 2px) rotate(-2deg); }
+      100% { transform: translate(0, 0) rotate(0); }
+    }
+    @keyframes forge-pop {
+      0% { transform: scale(0.9); }
+      42% { transform: scale(1.13); }
+      100% { transform: scale(1); }
+    }
+    @keyframes forge-break {
+      0% { transform: scale(1) rotate(0); opacity: 1; }
+      35% { transform: scale(1.06) rotate(-14deg); opacity: 0.5; }
+      70% { transform: scale(0.74) rotate(12deg); opacity: 0.25; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    .shockwave {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 3px solid var(--tier-color, #f5c542);
+      pointer-events: none;
+      animation: shock-out 0.36s ease-out forwards;
+      z-index: 3;
+    }
+    @keyframes shock-out {
+      0% { transform: scale(0.5); opacity: 0.9; }
+      100% { transform: scale(3.2); opacity: 0; }
+    }
+
+    .hammer-fx {
+      position: absolute;
+      top: 16%;
+      right: 14%;
+      font-size: 40px;
+      pointer-events: none;
+      z-index: 5;
+      transform-origin: 80% 80%;
+      opacity: 0;
+    }
+    .hammer-fx.swing {
+      animation: hammer-strike 0.34s cubic-bezier(.22, 1, .36, 1);
+    }
+    @keyframes hammer-strike {
+      0% { transform: rotate(28deg) scale(0.9); opacity: 0; }
+      35% { transform: rotate(-42deg) scale(1.12); opacity: 1; }
+      70% { transform: rotate(-30deg) scale(1); opacity: 0.85; }
+      100% { transform: rotate(10deg) scale(0.9); opacity: 0; }
+    }
+
+    .float-badge {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, 0);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 900;
+      pointer-events: none;
+      z-index: 6;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+      animation: float-up 0.55s ease-out forwards;
+    }
+    @keyframes float-up {
+      0% { transform: translate(-50%, 6px) scale(0.9); opacity: 1; }
+      100% { transform: translate(-50%, -38px) scale(1.08); opacity: 0; }
+    }
+
+    .rank-db-banner {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px dashed rgba(217, 184, 120, 0.36);
+      background: rgba(217, 184, 120, 0.07);
+      color: var(--gold);
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      text-align: center;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .rank-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .rank-tab {
+      min-height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #231a13;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      white-space: nowrap;
+    }
+    .rank-tab.active {
+      background: rgba(245, 197, 66, 0.16);
+      border-color: rgba(245, 197, 66, 0.45);
+      color: var(--gold);
+    }
+    .rank-me-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 46dvh;
+      overflow-y: auto;
+    }
+    .rank-item {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: #231a13;
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .rank-item.top1 { border-color: rgba(245, 197, 66, 0.55); background: rgba(245, 197, 66, 0.08); }
+    .rank-item.top2 { border-color: rgba(203, 213, 225, 0.45); }
+    .rank-item.top3 { border-color: rgba(217, 119, 6, 0.45); }
+    .rank-num {
+      font-family: var(--font-mono);
+      font-weight: 900;
+      text-align: center;
+      color: var(--gold);
+    }
+    .rank-name { font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-val { font-family: var(--font-mono); font-weight: 800; color: var(--gold); white-space: nowrap; }
+
+    .spark {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: spark-fly 0.58s ease-out forwards;
+      z-index: 4;
+    }
+    @keyframes spark-fly {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+
+    .stage-msg {
+      position: relative;
+      z-index: 6;
+      flex-shrink: 0;
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #efe4d7;
+      text-align: center;
+      padding: 2px 10px;
+      border-radius: 8px;
+      background: rgba(16, 12, 9, 0.74);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .stage-msg.ok { color: var(--ok); }
+    .stage-msg.super { color: var(--gold); }
+    .stage-msg.keep { color: var(--down); }
+    .stage-msg.bad { color: var(--bad); }
+
+    /* Probability Bar Card */
+    .odds-card {
+      flex-shrink: 0;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 9px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .odds-bar {
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      overflow: hidden;
+      background: #1a1a1f;
+      display: flex;
+    }
+    .bar-seg { height: 100%; transition: width 0.2s ease; }
+    .bar-ok { background: var(--ok); }
+    .bar-keep { background: #7f766d; }
+    .bar-down { background: var(--down); }
+    .bar-bad { background: var(--bad); }
+
+    .odds-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr 1fr 1fr;
+      text-align: center;
+      gap: 2px;
+    }
+    .odd-k { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .odd-v { margin-top: 1px; font-family: var(--font-mono); font-size: 12px; font-weight: 800; white-space: nowrap; letter-spacing: -0.03em; }
+    .odd-v.ok { color: var(--ok); }
+    .odd-v.keep { color: #d8d0c8; }
+    .odd-v.down { color: var(--down); }
+    .odd-v.bad { color: var(--bad); }
+
+    .odds-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 2px;
+      border-top: 1px solid rgba(255, 224, 185, 0.06);
+    }
+    .odds-foot strong { color: var(--gold); font-family: var(--font-mono); }
+
+    .boost-row {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .boost-chip {
+      border: 1px solid rgba(217, 184, 120, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 6px 4px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      transition: all 0.15s ease;
+    }
+    .boost-chip .bt { font-size: 11px; font-weight: 800; color: var(--text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .boost-chip .bs { font-family: var(--font-mono); font-size: 9px; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .boost-chip.on {
+      border-color: rgba(245, 197, 66, 0.72);
+      background: rgba(245, 197, 66, 0.14);
+      box-shadow: inset 0 0 12px rgba(245, 197, 66, 0.12);
+    }
+    .boost-chip.on .bt { color: var(--gold); }
+    .boost-chip.on .bs { color: #f6e2a5; }
+    .boost-chip.wait {
+      border-color: rgba(217, 184, 120, 0.55);
+      border-style: dashed;
+      background: rgba(217, 184, 120, 0.08);
+    }
+    .boost-chip.wait .bt { color: #e6cf9c; }
+    .boost-chip.wait .bs { color: #d8bd85; }
+    .boost-chip.lack {
+      border-color: rgba(248, 113, 113, 0.85);
+      background: rgba(248, 113, 113, 0.16);
+      box-shadow: 0 0 12px rgba(248, 113, 113, 0.22), inset 0 0 10px rgba(248, 113, 113, 0.14);
+    }
+    .boost-chip.lack .bt { color: #fca5a5; }
+    .boost-chip.lack .bs { color: #fecaca; font-weight: 800; }
+    .boost-range-list { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .boost-range-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .boost-range-row .br-name { flex: 1 1 auto; min-width: 0; font-size: 11.5px; font-weight: 800; color: #f3efe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .boost-range-row .br-tilde { color: var(--muted); flex-shrink: 0; }
+    .boost-range-row .br-sel { flex: 0 0 auto; width: 62px; min-width: 0; min-height: 36px; padding: 0 4px; font-size: 12px; }
+    .shop-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .shop-tab {
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 224, 185, 0.14);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .shop-tab.active {
+      border-color: rgba(245, 197, 66, 0.65);
+      background: rgba(245, 197, 66, 0.16);
+      color: var(--gold);
+    }
+    /* Scroll protection toggle card */
+    .protect-card {
+      flex-shrink: 0;
+      border-radius: 15px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-line);
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .protect-title { font-size: 13.5px; font-weight: 800; color: #f4f8ff; }
+    .protect-sub { margin-top: 2px; font-size: 11.5px; color: #b7cde4; }
+
+    /* iOS-like switch */
+    .switch {
+      position: relative;
+      width: 50px;
+      height: 29px;
+      border-radius: 999px;
+      background: #4e4945;
+      border: 0;
+      padding: 0;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.18s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .switch.on { background: var(--blue); }
+    .switch.on::after { transform: translateX(21px); }
+
+    /* Enhance Button with Slide-to-Lock */
+    .enhance-wrap {
+      position: relative;
+      width: 100%;
+      height: 58px;
+      border-radius: 16px;
+      background: rgba(18, 14, 11, 0.92);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      flex-shrink: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    /* Slide chips: 🔒 auto (1×) · ⚡2× (+20%) side by side at the right of the enhance button */
+    .lock-chips {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 4;
+      display: flex;
+      align-items: stretch;
+      gap: 3px;
+      pointer-events: none;
+      transition: opacity 0.1s ease;
+    }
+    .lock-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(217, 184, 120, 0.26);
+      background: rgba(16, 12, 9, 0.72);
+      color: #c9bfae;
+      font-family: var(--font-body);
+      line-height: 1.05;
+      pointer-events: none;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+    }
+    .lock-chip .lc-top { font-size: 12.5px; font-weight: 900; white-space: nowrap; letter-spacing: -0.2px; }
+    .lock-chip .lc-sub { margin-top: 2px; font-size: 9px; font-weight: 700; color: var(--muted); white-space: nowrap; letter-spacing: -0.2px; }
+    .lock-chip.gold .lc-top { color: #e8c87e; }
+    .lock-chip.gold .lc-sub { color: #b89b5e; }
+    #lockSlot2 { pointer-events: auto; cursor: pointer; }
+    #lockSlot2:active { transform: scale(0.94); }
+    .lock-chip.on {
+      border-color: rgba(101, 196, 155, 0.9);
+      background: rgba(31, 82, 60, 0.92);
+      color: #eafff4;
+      box-shadow: 0 0 12px rgba(101, 196, 155, 0.35);
+    }
+    .lock-chip.on .lc-sub { color: #b9ecd4; }
+    .lock-chip.gold.on {
+      border-color: rgba(245, 197, 66, 0.95);
+      background: linear-gradient(135deg, rgba(98, 72, 16, 0.96), rgba(44, 31, 8, 0.98));
+      color: #ffe28a;
+      box-shadow: 0 0 14px rgba(255, 200, 60, 0.42);
+    }
+    .lock-chip.gold.on .lc-sub { color: #f1d489; }
+    .enhance-wrap.dragging .lock-chips,
+    .enhance-wrap.tier-1 .lock-chips,
+    .enhance-wrap.tier-2 .lock-chips { opacity: 0; }
+    .enhance-wrap.disabled .lock-chips { opacity: 0.35; }
+    .enhance-wrap.disabled #lockSlot2 { pointer-events: none; }
+
+    /* Drag callout: hidden until dragging — tier 1 (green) / tier 2 (gold) */
+    .lock-slot {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 5;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #ffffff;
+      background: rgba(15, 28, 20, 0.94);
+      border: 2px solid rgba(101, 196, 155, 0.85);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.1s ease, transform 0.1s ease, background 0.1s ease, border-color 0.1s ease;
+    }
+    .enhance-wrap.tier-1 .lock-slot { opacity: 1; }
+    .enhance-wrap.tier-1 {
+      border-color: var(--ok);
+      box-shadow: 0 0 0 2px rgba(101, 196, 155, 0.45), 0 0 22px rgba(101, 196, 155, 0.36);
+    }
+    .enhance-wrap.tier-1 .lock-slot {
+      background: var(--ok);
+      color: #07160f;
+      border-color: #fff;
+      transform: translateY(-50%) scale(1.05);
+    }
+    .enhance-wrap.tier-2 .lock-slot {
+      opacity: 1;
+      background: linear-gradient(135deg, #ffe28a, #e0a93a);
+      color: #1d1403;
+      border-color: #fff6d6;
+      transform: translateY(-50%) scale(1.06);
+      box-shadow: 0 0 18px rgba(255, 200, 60, 0.6);
+    }
+    .enhance-wrap.tier-2 {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(245, 197, 66, 0.55), 0 0 24px rgba(245, 197, 66, 0.45);
+    }
+
+    .btn-enhance {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 6px;
+      padding: 0 98px 0 10px;
+      background: linear-gradient(135deg, #ebd29d 0%, #c89f5c 52%, #8e6b35 100%);
+      color: #16120b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 24px rgba(168, 130, 68, 0.25);
+      transition: transform 0.15s ease, background 0.18s ease;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+    .btn-enhance.dragging { transition: none; }
+    .btn-enhance.auto-on {
+      background: linear-gradient(135deg, #6ee7b7 0%, #2f9e73 100%);
+      color: #061810;
+      box-shadow: 0 8px 22px rgba(47, 158, 115, 0.28);
+    }
+    .btn-enhance.auto-on.turbo-auto {
+      background: linear-gradient(135deg, #ffe9a3 0%, #e0b250 55%, #a87828 100%);
+      color: #1a1206;
+      box-shadow: 0 8px 22px rgba(224, 178, 80, 0.36);
+    }
+    .btn-enhance:disabled { background: #342c26; color: #8c7f73; box-shadow: none; cursor: not-allowed; }
+    .btn-enhance-main { font-size: 19px; font-weight: 900; letter-spacing: -0.2px; max-width: 100%; white-space: nowrap; }
+    .btn-enhance-sub { font-family: var(--font-mono); font-size: 11.5px; opacity: 0.92; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-enhance.auto-on .btn-enhance-main { font-size: 16px; letter-spacing: -0.3px; }
+    .btn-enhance.auto-on.turbo-auto .btn-enhance-main { font-size: 13.5px; letter-spacing: -0.4px; }
+    @media (max-width: 380px) {
+      .btn-enhance { padding: 0 96px 0 8px; }
+      .btn-enhance-sub { font-size: 11px; }
+    }
+
+    /* ⚡ 2x speed: shorten visual effect durations to match 172ms auto interval */
+    .turbo-on .sword-wrap.shake .sword-svg { animation-duration: 0.18s; }
+    .turbo-on .sword-wrap.pop .sword-svg { animation-duration: 0.23s; }
+    .turbo-on .sword-wrap.break .sword-svg { animation-duration: 0.24s; }
+    .turbo-on .hammer-fx.swing { animation-duration: 0.17s; }
+    .turbo-on .shockwave { animation-duration: 0.18s; }
+    .turbo-on .shockwave.prem { animation-duration: 0.28s; }
+    .turbo-on .spark { animation-duration: 0.29s; }
+    .turbo-on .float-badge { animation-duration: 0.28s; }
+    .turbo-on .stage::after { transition-duration: 0.09s; }
+
+    /* Bottom 2 action buttons */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-action {
+      min-height: 44px;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      background: rgba(34, 26, 20, 0.9);
+      color: var(--gold);
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 8px;
+    }
+    .btn-action:active { transform: scale(0.96); }
+    .btn-action:disabled { opacity: 0.42; color: #8c7f73; cursor: not-allowed; }
+    .action-row.three { grid-template-columns: 1fr 1fr 1fr; }
+    .action-row.three .btn-action { font-size: 12.5px; padding: 0 4px; gap: 3px; }
+    .btn-action.rebirth-btn {
+      background: linear-gradient(135deg, #ffe9a3 0%, #e0b250 55%, #a87828 100%);
+      color: #1a1206;
+      border-color: rgba(255, 215, 0, 0.7);
+      box-shadow: 0 0 18px rgba(255, 200, 60, 0.28);
+      animation: rbGlow 1.6s ease-in-out infinite alternate;
+    }
+    .btn-action.rebirth-btn.armed {
+      background: linear-gradient(135deg, #ff9c9c 0%, #d9534f 100%);
+      color: #fff;
+      border-color: rgba(255, 120, 120, 0.9);
+      animation: rbPulse 0.5s ease-in-out infinite alternate;
+    }
+    @keyframes rbGlow {
+      from { box-shadow: 0 0 10px rgba(255, 200, 60, 0.2); }
+      to { box-shadow: 0 0 22px rgba(255, 215, 0, 0.55); }
+    }
+    @keyframes rbPulse {
+      from { transform: scale(1); }
+      to { transform: scale(0.97); }
+    }
+
+    /* Footer stats line */
+    .foot-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      flex-shrink: 0;
+      padding: 2px 0;
+    }
+    .foot-stats strong { color: #f7f1e8; font-weight: 800; }
+
+    /* Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 4, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+    .overlay.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: #1b140f;
+      border: 1px solid rgba(255, 224, 185, 0.16);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-head {
+      position: sticky;
+      top: -16px;
+      z-index: 3;
+      background: #1b140f;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0 8px;
+      border-bottom: 1px solid rgba(255, 224, 185, 0.08);
+    }
+    .modal-head h2 { margin: 0; font-size: 18px; font-weight: 900; }
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Stat cards */
+    .stat-hero {
+      border-radius: 14px;
+      background: #231a13;
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stat-hero .k { font-size: 12px; color: var(--muted); }
+    .stat-hero .v { margin-top: 2px; font-family: var(--font-mono); font-size: 19px; font-weight: 900; color: var(--gold); }
+    .stat-sec-title { font-size: 12.5px; font-weight: 800; color: #e9dfd2; margin-top: 2px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat-box {
+      border-radius: 13px;
+      background: #231a13;
+      border: 1px solid var(--line);
+      padding: 10px 10px;
+      min-width: 0;
+    }
+    .stat-box .k { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .stat-box .v { margin-top: 4px; font-family: var(--font-mono); font-size: 13.5px; font-weight: 900; white-space: nowrap; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; }
+    .stat-box .v.gold { color: var(--gold); }
+    .stat-box .v.ok { color: var(--ok); }
+    .stat-box .v.down { color: var(--down); }
+    .stat-box .v.bad { color: var(--bad); }
+    .stat-box .v.blue { color: #5ab0ff; }
+
+    /* Premium Boost golden aura & double shockwave */
+    .forge-stage.prem-on {
+      border-color: rgba(245, 197, 66, 0.72) !important;
+      box-shadow: 0 0 28px rgba(245, 197, 66, 0.24), inset 0 0 32px rgba(245, 197, 66, 0.14) !important;
+    }
+    .forge-stage.prem-on .sword-ring {
+      border-color: rgba(245, 197, 66, 0.85) !important;
+      box-shadow: 0 0 22px rgba(245, 197, 66, 0.32);
+    }
+    .shockwave.prem {
+      border-color: #fde047 !important;
+      border-width: 3px;
+      animation: premWave 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes premWave {
+      from { transform: translate(-50%, -50%) scale(0.35); opacity: 0.95; }
+      to { transform: translate(-50%, -50%) scale(2.05); opacity: 0; }
+    }
+
+    /* Full-screen golden frame pulse when Premium Boost is active */
+    body.prem-active::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      border-radius: 0;
+      box-shadow: inset 0 0 0 2.5px rgba(253, 224, 71, 0.85), inset 0 0 28px rgba(245, 197, 66, 0.42);
+      animation: premScreenGlow 2.0s ease-in-out infinite;
+    }
+    @keyframes premScreenGlow {
+      0%, 100% {
+        box-shadow: inset 0 0 0 2px rgba(245, 197, 66, 0.42), inset 0 0 16px rgba(245, 197, 66, 0.18);
+      }
+      50% {
+        box-shadow: inset 0 0 0 3px rgba(253, 224, 71, 0.92), inset 0 0 34px rgba(245, 197, 66, 0.48);
+      }
+    }
+
+    /* Probability table */
+    .prob-note { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .prob-note strong { color: var(--gold); }
+    .prob-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: -0.04em; }
+    .prob-table th {
+      text-align: right;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 6px 1px;
+      border-bottom: 1px solid var(--line);
+      font-size: 9.5px;
+      white-space: nowrap;
+    }
+    .prob-table th:first-child, .prob-table td:first-child { text-align: left; }
+    .prob-table th:nth-child(1) { width: 15%; }
+    .prob-table th:nth-child(2) { width: 13%; }
+    .prob-table th:nth-child(3) { width: 13.5%; }
+    .prob-table th:nth-child(4) { width: 13%; }
+    .prob-table th:nth-child(5) { width: 13%; }
+    .prob-table th:nth-child(6) { width: 13%; }
+    .prob-table th:nth-child(7) { width: 9%; }
+    .prob-table th:nth-child(8) { width: 10.5%; }
+    .prob-table td {
+      text-align: right;
+      padding: 6px 1px;
+      border-bottom: 1px solid rgba(255, 224, 185, 0.05);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .prob-table tr.cur-row { background: rgba(255, 130, 42, 0.16); }
+    .c-ok { color: var(--ok); font-weight: 700; }
+    .c-keep { color: #d8d0c8; }
+    .c-down { color: var(--down); font-weight: 700; }
+    .c-bad { color: var(--bad); font-weight: 700; }
+    .c-blue { color: #5ab0ff; font-weight: 700; }
+
+    /* Codex */
+    .dex-item {
+      border-radius: 13px;
+      background: #231a13;
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .dex-left { display: flex; align-items: center; gap: 10px; }
+    .dex-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .dex-nm { font-size: 14px; font-weight: 800; color: #fff; }
+    .dex-sub { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+    .dex-flag { font-size: 12px; font-weight: 800; color: var(--ok); white-space: nowrap; }
+    .dex-item.locked .dex-nm { color: #7e7063; }
+    .dex-item.locked .dex-flag { color: #7e7063; }
+
+    /* Settings */
+    .set-card {
+      border-radius: 14px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-line);
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .set-card.dark { background: #231a13; border-color: var(--line); }
+    .set-title { font-size: 14px; font-weight: 800; }
+    .set-sub { margin-top: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+    .set-card:not(.dark) .set-sub { color: #b7cde4; }
+    .set-select {
+      min-height: 40px;
+      max-width: 148px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: #17120e;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 0 8px;
+      outline: none;
+    }
+
+    /* Scroll shop */
+    .qty-row { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; }
+    .qty-btn {
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #231a13;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .qty-input {
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #140f0b;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+    .quick-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .quick-btn {
+      min-height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #231a13;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .buy-cta {
+      width: 100%;
+      min-height: 50px;
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(180deg, var(--orange-1), var(--orange-2));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .danger-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(239, 83, 80, 0.4);
+      background: rgba(239, 83, 80, 0.1);
+      color: var(--bad);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .rank-nick-input {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: #140f0b;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      padding: 8px 12px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <!-- Top HUD -->
+    <div class="hud-top">
+      <div class="pill" id="goldPill" aria-label="보유 골드">
+        <span>💰</span>
+        <span id="goldDisplay">50,000 G</span>
+      </div>
+      <span class="rebirth-badge" id="rebirthBadge" aria-label="환생 횟수">🔄 0환생</span>
+      <button type="button" class="pill scroll-pill" id="topShopBtn" aria-label="보유 주문서">
+        <span>🛡️</span>
+        <span id="topScrollDisplay">3</span>
+      </button>
+    </div>
+
+    <!-- 5 Menu Tabs -->
+    <nav class="menu-row">
+      <button type="button" class="menu-btn" id="btnStats">📈 스탯</button>
+      <button type="button" class="menu-btn" id="btnRank">🏆 랭킹</button>
+      <button type="button" class="menu-btn" id="btnProb">📊 확률</button>
+      <button type="button" class="menu-btn" id="btnDex">📖 도감</button>
+      <button type="button" class="menu-btn" id="btnSettings">⚙️ 설정</button>
+    </nav>
+
+    <!-- Main Forge Stage -->
+    <section class="stage" id="forgeStage">
+      <div class="stage-title" id="stageTitle">
+        <div class="stage-lv" id="stageLv">+0</div>
+        <div class="stage-name" id="stageName">녹슨 쇠검</div>
+        <div class="stage-sub" id="stageSub">철제 등급 · 최고 기록 +0</div>
+      </div>
+
+      <div class="sword-wrap" id="swordWrap">
+        <div class="sword-ring" id="swordRing"></div>
+        <div class="hammer-fx" id="hammerFx">🔨</div>
+        <img class="sword-svg" id="swordImg" src="lv-0.jpg" alt="검 이미지" draggable="false" />
+      </div>
+
+      <div class="stage-msg" id="stageMsg">망치를 내려쳐 검을 강화해 보세요!</div>
+    </section>
+
+    <!-- Odds Card -->
+    <section class="odds-card">
+      <div class="odds-bar">
+        <div class="bar-seg bar-ok" id="barOk" style="width:100%"></div>
+        <div class="bar-seg bar-keep" id="barKeep" style="width:0%"></div>
+        <div class="bar-seg bar-down" id="barDown" style="width:0%"></div>
+        <div class="bar-seg bar-bad" id="barBad" style="width:0%"></div>
+      </div>
+      <div class="odds-grid">
+        <div>
+          <div class="odd-k">성공</div>
+          <div class="odd-v ok" id="oddOk">100%</div>
+        </div>
+        <div>
+          <div class="odd-k">유지</div>
+          <div class="odd-v keep" id="oddKeep">0%</div>
+        </div>
+        <div>
+          <div class="odd-k">하락</div>
+          <div class="odd-v down" id="oddDown">0%</div>
+        </div>
+        <div>
+          <div class="odd-k">파괴</div>
+          <div class="odd-v bad" id="oddBad">0%</div>
+        </div>
+      </div>
+      <div class="odds-foot">
+        <span>현재 판매가 <strong id="curSellVal">2,500 G</strong></span>
+        <span id="nextStepLabel">다음 단계 → +1</span>
+      </div>
+    </section>
+
+    <!-- Protection Scroll Toggle -->
+    <div class="protect-card" id="protectCard">
+      <div>
+        <div class="protect-title">🛡️ 파괴 방지 주문서 사용</div>
+        <div class="protect-sub" id="protectSub">방어 시 0장 소모 · 보유 3장</div>
+      </div>
+      <button type="button" class="switch" id="protectSwitch" aria-label="파괴 방지 주문서 사용"></button>
+    </div>
+
+    <!-- Premium Boost Toggle (gold x5, +20% multiplicative, range configurable in Settings) -->
+    <div class="protect-card" id="premCard" style="border-color:rgba(245,197,66,0.34); background:rgba(245,197,66,0.06); padding:7px 12px;">
+      <div style="min-width:0;">
+        <div class="protect-title" style="color:var(--gold); font-size:12.5px;">👑 프리미엄 부스트 (+20% · 하락-5% · ×5)</div>
+        <div class="protect-sub" id="premSub" style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">꺼짐 · 설정에서 구간 변경 (+30~+49)</div>
+      </div>
+      <button type="button" class="switch" id="premSwitch" aria-label="프리미엄 부스트 사용"></button>
+    </div>
+
+    <!-- Probability Boost Scrolls (stackable: +3.5%, +7.5%, +15% of current rate) -->
+    <div class="boost-row" id="boostRow">
+      <button type="button" class="boost-chip" id="boostBtn5" data-b="5">
+        <span class="bt">✨ +3.5% 강화권</span>
+        <span class="bs" id="boostSub5">0장 · 필요 1</span>
+      </button>
+      <button type="button" class="boost-chip" id="boostBtn10" data-b="10">
+        <span class="bt">🔥 +7.5% 강화권</span>
+        <span class="bs" id="boostSub10">0장 · 필요 1</span>
+      </button>
+      <button type="button" class="boost-chip" id="boostBtn15" data-b="15">
+        <span class="bt">💎 +15% 강화권</span>
+        <span class="bs" id="boostSub15">0장 · 필요 1</span>
+      </button>
+    </div>
+
+    <!-- Enhance Button (Tap / Hold / Slide: tier 1 = 🔒 1× auto, tier 2 = ⚡2× auto +20%) -->
+    <div class="enhance-wrap" id="enhanceWrap">
+      <span class="lock-slot" id="lockCallout">🔒 자동 고정 (1×)</span>
+      <div class="lock-chips" id="lockChips">
+        <div class="lock-chip" id="lockSlot1" aria-label="밀어서 1배속 자동 고정">
+          <span class="lc-top">🔒</span>
+          <span class="lc-sub">자동</span>
+        </div>
+        <button type="button" class="lock-chip gold" id="lockSlot2" aria-label="자동 강화 2배속 토글" aria-pressed="false">
+          <span class="lc-top">⚡2×</span>
+          <span class="lc-sub">+20%</span>
+        </button>
+      </div>
+      <button type="button" class="btn-enhance" id="enhanceBtn">
+        <span class="btn-enhance-main" id="enhMainLabel">🔥 강화하기</span>
+        <span class="btn-enhance-sub" id="enhSubLabel">비용 500 G</span>
+      </button>
+    </div>
+
+    <!-- Bottom Action Buttons -->
+    <div class="action-row" id="actionRow">
+      <button type="button" class="btn-action" id="sellBtn">💰 판매 (2,500G)</button>
+      <button type="button" class="btn-action" id="openShopBtn">🛒 상점 (주문서·강화권)</button>
+      <button type="button" class="btn-action rebirth-btn" id="rebirthBtn" style="display:none;">🔄 환생하기</button>
+    </div>
+
+    <!-- Bottom Summary Line -->
+    <div class="foot-stats">
+      <span>시도 <strong id="footTries">0</strong></span>
+      <span>성공 <strong id="footOk">0</strong></span>
+      <span>파괴 <strong id="footBrk">0</strong></span>
+      <span>최고 <strong id="footBest">+0</strong></span>
+    </div>
+  </div>
+
+  <!-- Stats Modal -->
+  <div class="overlay" id="statsOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📈 내 전체 스탯</h2>
+        <button type="button" class="modal-close" data-close="statsOverlay">✕</button>
+      </div>
+      <div class="stat-hero">
+        <div>
+          <div class="k">누적 플레이타임</div>
+          <div class="v" id="stPlaytime">0분 0초</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="k">분당 강화</div>
+          <div class="v" id="stEpm">0.0회</div>
+        </div>
+      </div>
+      <div class="stat-sec-title">⚔️ 강화 기록</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="k">총 시도</div><div class="v gold" id="stTries">0회</div></div>
+        <div class="stat-box"><div class="k">성공 (비율)</div><div class="v ok" id="stOk">0 (0.0%)</div></div>
+        <div class="stat-box"><div class="k">유지 (비율)</div><div class="v" id="stKeep">0 (0.0%)</div></div>
+        <div class="stat-box"><div class="k">하락 (비율)</div><div class="v down" id="stDown">0 (0.0%)</div></div>
+        <div class="stat-box"><div class="k">파괴 (비율)</div><div class="v bad" id="stBrk">0 (0.0%)</div></div>
+        <div class="stat-box"><div class="k">주문서 파괴 방어</div><div class="v blue" id="stDefend">0회</div></div>
+      </div>
+      <div class="stat-sec-title">🔥 연속 & 진행도</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="k">최장 연속 성공</div><div class="v gold" id="stMaxStreak">0연승</div></div>
+        <div class="stat-box"><div class="k">현재 연속 성공</div><div class="v" id="stCurStreak">0연승</div></div>
+        <div class="stat-box"><div class="k">최고 등급</div><div class="v gold" id="stBest">+0</div></div>
+        <div class="stat-box"><div class="k">+50 달성률</div><div class="v ok" id="stPct">0.0%</div></div>
+      </div>
+      <div class="stat-sec-title">🔄 환생 (초월)</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="k">환생 횟수</div><div class="v gold" id="stRebirth">0회</div></div>
+        <div class="stat-box"><div class="k">성공 확률 보너스</div><div class="v ok" id="stRbOk">+0%</div></div>
+        <div class="stat-box"><div class="k">강화 비용 할인</div><div class="v down" id="stRbCost">-0%</div></div>
+        <div class="stat-box"><div class="k">검 판매가 보너스</div><div class="v gold" id="stRbSell">+0%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ranking Modal -->
+  <div class="overlay" id="rankOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🏆 대장간 리더보드 (TOP 100)</h2>
+        <button type="button" class="modal-close" data-close="rankOverlay">✕</button>
+      </div>
+      <div class="rank-db-banner" id="rankDbBanner">실시간 통합 랭킹 DB 연결 전입니다 (config.js 설정 필요)</div>
+      <div class="rank-me-row">
+        <input type="text" class="rank-nick-input" id="rankNickInput" placeholder="내 닉네임 (최대 16자)" maxlength="16" style="min-height:38px; font-size:13px; border-color:var(--line); background:#140f0b;" />
+        <button type="button" class="quick-btn" id="rankSyncBtn" style="min-height:38px; padding:0 12px; color:var(--gold); border-color:rgba(245,197,66,0.4);">반영</button>
+      </div>
+      <div style="font-size:11.5px; color:var(--gold); text-align:center;" id="rankMyRebirth">🔄 환생 0회 · +50강 달성 시 환생 가능</div>
+      <div class="rank-tabs" id="rankTabs">
+        <button type="button" class="rank-tab active" data-board="best_lv">최고강화</button>
+        <button type="button" class="rank-tab" data-board="gold">보유골드</button>
+        <button type="button" class="rank-tab" data-board="total_sell">누적판매</button>
+        <button type="button" class="rank-tab" data-board="tries">총시도</button>
+        <button type="button" class="rank-tab" data-board="ok_count">성공수</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted);">
+        <span id="rankTotalPlayers">참여자 0명</span>
+        <span id="rankSyncMsg">로컬 기록 모드 (이 브라우저에만 저장)</span>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+    </div>
+  </div>
+
+  <!-- Probability Table Modal -->
+  <div class="overlay" id="probOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📊 강화 확률표 (+0 ~ +49)</h2>
+        <button type="button" class="modal-close" data-close="probOverlay">✕</button>
+      </div>
+      <div class="prob-note">
+        성공 시 6% 확률로 <strong>대성공(+2)</strong>이 터집니다!<br />
+        확률 강화권 ON 시 설정 구간 안에서만 자동 적용·차감되어 변경된 확률과 소모 개수가 실시간 반영됩니다.<br />
+        ⚡ 자동 강화 2배속 ON 시 모든 구간 강화비가 <strong>+20%</strong> 추가됩니다 (프리미엄 부스트·환생 할인과 중복 적용).<br />
+        표의 비용은 기본 비용이며, 실제 비용은 버튼에 표시됩니다 (프리미엄 ×6 · 환생 할인 · 2배속 +20% 반영).
+      </div>
+      <table class="prob-table">
+        <thead>
+          <tr>
+            <th>단계</th>
+            <th>비용</th>
+            <th>성공</th>
+            <th>유지</th>
+            <th>하락</th>
+            <th>파괴</th>
+            <th>방어</th>
+            <th>강화권</th>
+          </tr>
+        </thead>
+        <tbody id="probTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Codex Modal -->
+  <div class="overlay" id="dexOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📖 대장간 도감 & 기록</h2>
+        <button type="button" class="modal-close" data-close="dexOverlay">✕</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="k">최고 달성</div><div class="v gold" id="dxBest">+0</div></div>
+        <div class="stat-box"><div class="k">누적 판매</div><div class="v gold" id="dxTotalSell">0 G</div></div>
+        <div class="stat-box"><div class="k">총 시도 / 성공</div><div class="v" id="dxTriesOk">0 / 0</div></div>
+        <div class="stat-box"><div class="k">파괴 횟수</div><div class="v bad" id="dxBrk">0</div></div>
+      </div>
+      <div class="stat-sec-title">검 진화 도감</div>
+      <div id="dexList" style="display:flex; flex-direction:column; gap:7px;"></div>
+      <button type="button" class="danger-btn" id="dexResetBtn">기록 초기화</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>⚙️ 설정</h2>
+        <button type="button" class="modal-close" data-close="settingsOverlay">✕</button>
+      </div>
+      <div class="set-card">
+        <div>
+          <div class="set-title">🔊 소리 (효과음)</div>
+          <div class="set-sub" id="setSoundSub">효과음 켜짐</div>
+        </div>
+        <button type="button" class="switch" id="setSoundSw"></button>
+      </div>
+      <div class="set-card">
+        <div>
+          <div class="set-title">♻️ 파괴 시 자동 재강화</div>
+          <div class="set-sub" id="setReEnhSub">켜짐 · 꾹 누르면 파괴돼도 새 검 받고 계속 강화</div>
+        </div>
+        <button type="button" class="switch" id="setReEnhSw"></button>
+      </div>
+      <div class="set-card dark">
+        <div>
+          <div class="set-title">🎯 목표 강화 레벨</div>
+          <div class="set-sub" id="setTargetSub">꺼짐</div>
+        </div>
+        <select class="set-select" id="setTargetSel"></select>
+      </div>
+      <div class="set-card">
+        <div>
+          <div class="set-title">💰 목표 도달 시 자동 판매</div>
+          <div class="set-sub" id="setAutoSellSub">꺼짐</div>
+        </div>
+        <button type="button" class="switch" id="setAutoSellSw"></button>
+      </div>
+      <div class="set-card dark" style="border-color:rgba(245,197,66,0.3);">
+        <div>
+          <div class="set-title" style="color:var(--gold);">👑 프리미엄 부스트 (+20% · 하락-5% · ×5)</div>
+          <div class="set-sub" id="setPremSub">꺼짐 · 구간 +30 ~ +49</div>
+        </div>
+        <button type="button" class="switch" id="setPremSw"></button>
+      </div>
+      <div class="set-card dark" style="gap:8px;">
+        <div style="font-size:12px; color:var(--muted); white-space:nowrap;">적용 구간</div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <select class="set-select" id="setPremFromSel" style="min-width:68px;"></select>
+          <span style="color:var(--muted);">~</span>
+          <select class="set-select" id="setPremToSel" style="min-width:68px;"></select>
+        </div>
+      </div>
+      <div class="set-card dark" style="border-color:rgba(245,197,66,0.3);">
+        <div>
+          <div class="set-title" style="color:var(--gold);">⚡ 자동 강화 2배속 (비용 +20%)</div>
+          <div class="set-sub" id="setTurboSub">꺼짐 · 345ms → 172ms · 강화비 20% 추가</div>
+        </div>
+        <button type="button" class="switch" id="setTurboSw"></button>
+      </div>
+      <div class="set-card dark" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div>
+          <div class="set-title" style="font-size:13px; color:var(--gold);">✨ 확률 강화권 적용 구간</div>
+          <div class="set-sub">구간 안에서만 자동 적용·차감 (밖은 대기)</div>
+        </div>
+        <div class="boost-range-list">
+          <div class="boost-range-row">
+            <span class="br-name">✨ +3.5% 강화권</span>
+            <select class="set-select br-sel" id="setB5FromSel" aria-label="+3.5% 강화권 시작 단계"></select>
+            <span class="br-tilde">~</span>
+            <select class="set-select br-sel" id="setB5ToSel" aria-label="+3.5% 강화권 끝 단계"></select>
+          </div>
+          <div class="boost-range-row">
+            <span class="br-name">🔥 +7.5% 강화권</span>
+            <select class="set-select br-sel" id="setB10FromSel" aria-label="+7.5% 강화권 시작 단계"></select>
+            <span class="br-tilde">~</span>
+            <select class="set-select br-sel" id="setB10ToSel" aria-label="+7.5% 강화권 끝 단계"></select>
+          </div>
+          <div class="boost-range-row">
+            <span class="br-name">💎 +15% 강화권</span>
+            <select class="set-select br-sel" id="setB15FromSel" aria-label="+15% 강화권 시작 단계"></select>
+            <span class="br-tilde">~</span>
+            <select class="set-select br-sel" id="setB15ToSel" aria-label="+15% 강화권 끝 단계"></select>
+          </div>
+        </div>
+      </div>
+      <div class="set-card">
+        <div>
+          <div class="set-title">💸 골드 부족 시 자동 판매</div>
+          <div class="set-sub" id="setLowGoldSellSub">꺼짐 · 골드 부족하면 현재 검 팔고 계속</div>
+        </div>
+        <button type="button" class="switch" id="setLowGoldSellSw"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Protection Scroll Shop Modal -->
+  <div class="overlay" id="shopOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="shopTitle">📜 주문서 · 강화권 구매</h2>
+        <button type="button" class="modal-close" data-close="shopOverlay">✕</button>
+      </div>
+      <div class="shop-tabs" id="shopTabs">
+        <button type="button" class="shop-tab active" data-item="protect">방지권</button>
+        <button type="button" class="shop-tab" data-item="b5">+3.5%</button>
+        <button type="button" class="shop-tab" data-item="b10">+7.5%</button>
+        <button type="button" class="shop-tab" data-item="b15">+15%</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="k">보유 골드</div><div class="v gold" id="shopGold">0 G</div></div>
+        <div class="stat-box"><div class="k" id="shopOwnLabel">보유 주문서</div><div class="v gold" id="shopScrolls">0장</div></div>
+      </div>
+      <div id="shopDesc" style="font-size:11.5px; color:var(--muted); background:rgba(255,255,255,0.04); border:1px solid var(--line); border-radius:9px; padding:8px 10px; line-height:1.45; text-align:center;"></div>
+      <div style="text-align:center; font-size:12px; color:var(--muted);" id="shopMaxInfo">장당 15,000 G · 최대 0장 구매 가능</div>
+      <div class="qty-row">
+        <button type="button" class="qty-btn" id="qtyMinus">−</button>
+        <input type="number" min="1" value="1" class="qty-input" id="qtyInput" />
+        <button type="button" class="qty-btn" id="qtyPlus">+</button>
+      </div>
+      <div class="quick-row">
+        <button type="button" class="quick-btn" data-qty="1">1장</button>
+        <button type="button" class="quick-btn" data-qty="10">10장</button>
+        <button type="button" class="quick-btn" data-qty="50">50장</button>
+        <button type="button" class="quick-btn" data-qty="100">100장</button>
+        <button type="button" class="quick-btn" data-qty="max">최대</button>
+      </div>
+      <div class="stat-hero" style="padding:10px 12px;">
+        <span style="font-size:13px; color:var(--muted); font-weight:700;">총 결제 금액</span>
+        <span style="font-family:var(--font-mono); font-size:17px; font-weight:900; color:var(--gold);" id="shopTotal">15,000 G</span>
+      </div>
+      <button type="button" class="buy-cta" id="shopBuyBtn">📜 1장 구매하기</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      const SCROLL_PRICE = 15000;
+      const SUPER_RATE = 6; // 성공 시 6% 확률로 대성공(+2)
+
+      // +0~+50 (확률 곡선: 기존 +0~+39 40단계를 +0~+49 50단계로 비례 보간)
+      const SWORDS = [
+        { lv: 0, name: "녹슨 쇠검", tier: "철제 등급", color: "#9ca3af", cost: 500, sell: 2500, ok: 100.0, keep: 0.0, down: 0.0, brk: 0.0, def: 0 },
+        { lv: 1, name: "무딘 단검", tier: "철제 등급", color: "#9ca3af", cost: 600, sell: 5000, ok: 98.4, keep: 1.6, down: 0.0, brk: 0.0, def: 0 },
+        { lv: 2, name: "낡은 장검", tier: "철제 등급", color: "#9ca3af", cost: 800, sell: 9000, ok: 96.8, keep: 3.2, down: 0.0, brk: 0.0, def: 0 },
+        { lv: 3, name: "수련생의 철검", tier: "강철 등급", color: "#d6a456", cost: 1100, sell: 20000, ok: 94.8, keep: 5.2, down: 0.0, brk: 0.0, def: 0 },
+        { lv: 4, name: "단련된 강철검", tier: "강철 등급", color: "#d6a456", cost: 1500, sell: 30000, ok: 92.4, keep: 7.6, down: 0.0, brk: 0.0, def: 0 },
+        { lv: 5, name: "기사의 직검", tier: "강철 등급", color: "#d6a456", cost: 2000, sell: 50000, ok: 90.1, keep: 9.9, down: 0.0, brk: 0.0, def: 0 },
+        { lv: 6, name: "은빛 소드", tier: "은빛 등급", color: "#67d7f7", cost: 2500, sell: 70000, ok: 86.9, keep: 13.1, down: 0.0, brk: 0.0, def: 0 },
+        { lv: 7, name: "정예병의 룬검", tier: "은빛 등급", color: "#67d7f7", cost: 3200, sell: 120000, ok: 84.3, keep: 15.1, down: 0.6, brk: 0.0, def: 0 },
+        { lv: 8, name: "은빛 룬 블레이드", tier: "은빛 등급", color: "#67d7f7", cost: 4100, sell: 180000, ok: 81.5, keep: 17.1, down: 1.4, brk: 0.0, def: 0 },
+        { lv: 9, name: "서리꽃 단검", tier: "희귀 등급", color: "#5498f8", cost: 5300, sell: 285000, ok: 78.5, keep: 19.2, down: 2.3, brk: 0.0, def: 0 },
+        { lv: 10, name: "한기의 빙결검", tier: "희귀 등급", color: "#5498f8", cost: 6700, sell: 450000, ok: 76.1, keep: 20.0, down: 3.9, brk: 0.0, def: 0 },
+        { lv: 11, name: "설원의 서리대검", tier: "희귀 등급", color: "#5498f8", cost: 8500, sell: 720000, ok: 73.7, keep: 21.5, down: 4.8, brk: 0.0, def: 0 },
+        { lv: 12, name: "번개 송곳니", tier: "영웅 등급", color: "#b175f8", cost: 10500, sell: 1150000, ok: 71.3, keep: 22.0, down: 6.1, brk: 0.6, def: 1 },
+        { lv: 13, name: "폭풍의 장검", tier: "영웅 등급", color: "#b175f8", cost: 13000, sell: 1850000, ok: 69.0, keep: 22.0, down: 7.7, brk: 1.3, def: 1 },
+        { lv: 14, name: "뇌전의 마검", tier: "영웅 등급", color: "#b175f8", cost: 16000, sell: 3000000, ok: 66.6, keep: 22.0, down: 9.3, brk: 2.1, def: 1 },
+        { lv: 15, name: "붉은 불꽃검", tier: "전설 등급", color: "#f97352", cost: 20000, sell: 4800000, ok: 64.2, keep: 22.0, down: 10.9, brk: 2.9, def: 2 },
+        { lv: 16, name: "화룡의 송곳니", tier: "전설 등급", color: "#f97352", cost: 24500, sell: 7800000, ok: 61.8, keep: 22.7, down: 11.7, brk: 3.8, def: 3 },
+        { lv: 17, name: "용염의 대검", tier: "전설 등급", color: "#f97352", cost: 30500, sell: 12500000, ok: 59.4, keep: 23.0, down: 13.1, brk: 4.5, def: 3 },
+        { lv: 18, name: "심연의 흑검", tier: "심연 등급", color: "#8e63f7", cost: 38000, sell: 20000000, ok: 57.3, keep: 23.0, down: 14.3, brk: 5.4, def: 3 },
+        { lv: 19, name: "그림자 절단기", tier: "심연 등급", color: "#8e63f7", cost: 48000, sell: 32000000, ok: 55.6, keep: 23.0, down: 15.2, brk: 6.2, def: 4 },
+        { lv: 20, name: "공허의 마검", tier: "심연 등급", color: "#8e63f7", cost: 59500, sell: 50000000, ok: 53.2, keep: 23.0, down: 16.8, brk: 7.0, def: 5 },
+        { lv: 21, name: "성좌의 빛검", tier: "신화 등급", color: "#f5c542", cost: 74500, sell: 80000000, ok: 51.6, keep: 23.0, down: 17.7, brk: 7.7, def: 6 },
+        { lv: 22, name: "여명의 성검", tier: "신화 등급", color: "#f5c542", cost: 94000, sell: 130000000, ok: 50.0, keep: 23.0, down: 18.0, brk: 9.0, def: 6 },
+        { lv: 23, name: "천상의 성검", tier: "신화 등급", color: "#f5c542", cost: 120000, sell: 210000000, ok: 48.4, keep: 23.0, down: 18.3, brk: 10.3, def: 6 },
+        { lv: 24, name: "태양의 심판검", tier: "성좌 등급", color: "#fb923c", cost: 150000, sell: 340000000, ok: 46.7, keep: 23.0, down: 19.1, brk: 11.2, def: 7 },
+        { lv: 25, name: "황혼의 신벌검", tier: "성좌 등급", color: "#fb923c", cost: 185000, sell: 550000000, ok: 44.3, keep: 23.0, down: 19.9, brk: 12.8, def: 8 },
+        { lv: 26, name: "은하수의 검", tier: "성좌 등급", color: "#fb923c", cost: 230000, sell: 900000000, ok: 42.6, keep: 23.0, down: 20.7, brk: 13.7, def: 9 },
+        { lv: 27, name: "차원 가르기", tier: "시공 등급", color: "#38bdf8", cost: 285000, sell: 1500000000, ok: 41.0, keep: 22.5, down: 21.5, brk: 15.0, def: 9 },
+        { lv: 28, name: "시공의 절단검", tier: "시공 등급", color: "#38bdf8", cost: 360000, sell: 2400000000, ok: 39.4, keep: 22.0, down: 22.3, brk: 16.3, def: 10 },
+        { lv: 29, name: "시공의 지배검", tier: "시공 등급", color: "#38bdf8", cost: 455000, sell: 3800000000, ok: 37.8, keep: 22.0, down: 23.1, brk: 17.1, def: 11 },
+        { lv: 30, name: "초월신의 검", tier: "초월 등급", color: "#c084fc", cost: 570000, sell: 6000000000, ok: 35.4, keep: 22.0, down: 23.9, brk: 18.7, def: 13 },
+        { lv: 31, name: "창세의 빛검", tier: "창세 등급", color: "#f8fafc", cost: 710000, sell: 9500000000, ok: 33.7, keep: 22.0, down: 24.7, brk: 19.6, def: 14 },
+        { lv: 32, name: "성좌의 군주검", tier: "창세 등급", color: "#facc15", cost: 890000, sell: 15000000000, ok: 31.6, keep: 22.0, down: 25.0, brk: 21.4, def: 15 },
+        { lv: 33, name: "영원의 오로라검", tier: "창세 등급", color: "#34d399", cost: 1100000, sell: 24000000000, ok: 29.2, keep: 21.7, down: 25.0, brk: 24.1, def: 16 },
+        { lv: 34, name: "붉은 일식의 검", tier: "일식 등급", color: "#ef4444", cost: 1400000, sell: 38000000000, ok: 26.9, keep: 21.0, down: 25.0, brk: 27.1, def: 17 },
+        { lv: 35, name: "공허의 군주검", tier: "일식 등급", color: "#a855f7", cost: 1750000, sell: 60000000000, ok: 25.3, keep: 21.0, down: 25.0, brk: 28.7, def: 19 },
+        { lv: 36, name: "불사조 황제의 검", tier: "황제 등급", color: "#fb923c", cost: 2250000, sell: 95000000000, ok: 23.0, keep: 20.3, down: 25.7, brk: 31.0, def: 20 },
+        { lv: 37, name: "무한 크로노스", tier: "절대 등급", color: "#22d3ee", cost: 2800000, sell: 150000000000, ok: 21.1, keep: 20.0, down: 26.0, brk: 32.9, def: 21 },
+        { lv: 38, name: "다이아 세라핌", tier: "절대 등급", color: "#e2e8f0", cost: 3500000, sell: 240000000000, ok: 19.5, keep: 20.0, down: 26.0, brk: 34.5, def: 22 },
+        { lv: 39, name: "오메가 용신검", tier: "신살 등급", color: "#d946ef", cost: 4500000, sell: 380000000000, ok: 17.9, keep: 20.0, down: 26.0, brk: 36.1, def: 23 },
+        { lv: 40, name: "신살의 창세검", tier: "궁극 등급", color: "#fde047", cost: 5800000, sell: 600000000000, ok: 16.3, keep: 20.0, down: 26.0, brk: 37.7, def: 25 },
+        { lv: 41, name: "태초의 광휘검", tier: "태초 등급", color: "#ffe9a3", cost: 7400000, sell: 730000000000, ok: 15.4, keep: 18.7, down: 26.0, brk: 39.9, def: 27 },
+        { lv: 42, name: "운명의 직조검", tier: "태초 등급", color: "#c7d2fe", cost: 9500000, sell: 890000000000, ok: 14.1, keep: 18.0, down: 26.0, brk: 41.9, def: 29 },
+        { lv: 43, name: "성운의 심장검", tier: "성운 등급", color: "#e879f9", cost: 12200000, sell: 1080000000000, ok: 12.6, keep: 18.0, down: 26.0, brk: 43.4, def: 30 },
+        { lv: 44, name: "별을 삼킨 검", tier: "성운 등급", color: "#a78bfa", cost: 15600000, sell: 1310000000000, ok: 11.0, keep: 18.0, down: 26.0, brk: 45.0, def: 32 },
+        { lv: 45, name: "영겁의 시공검", tier: "영겁 등급", color: "#67e8f9", cost: 20000000, sell: 1590000000000, ok: 9.4, keep: 17.2, down: 26.0, brk: 47.4, def: 34 },
+        { lv: 46, name: "차원의 종결검", tier: "영겁 등급", color: "#7dd3fc", cost: 25600000, sell: 1930000000000, ok: 7.8, keep: 16.4, down: 26.0, brk: 49.8, def: 36 },
+        { lv: 47, name: "신들의 종말검", tier: "신멸 등급", color: "#fb7185", cost: 32800000, sell: 2340000000000, ok: 6.2, keep: 15.6, down: 26.0, brk: 52.2, def: 38 },
+        { lv: 48, name: "불멸의 황금검", tier: "불멸 등급", color: "#fde047", cost: 42000000, sell: 2840000000000, ok: 4.5, keep: 14.8, down: 26.0, brk: 54.7, def: 40 },
+        { lv: 49, name: "태양신의 왕검", tier: "신성 등급", color: "#fb923c", cost: 53800000, sell: 3450000000000, ok: 2.5, keep: 14.0, down: 26.0, brk: 57.5, def: 42 },
+        { lv: 50, name: "환생의 궁극검", tier: "환생 등급", color: "#ffd700", cost: 0, sell: 4200000000000, ok: 0, keep: 0, down: 0, brk: 0, def: 0 }
+      ];
+      const MAX_LV = 50;
+      // Default auto-apply ranges [from, to] — b5/b10/b15 start where boost cost ≤30% of base try cost
+      const RANGE_DEF = {
+        prem: [40, MAX_LV - 1],
+        b5: [28, MAX_LV - 1],
+        b10: [34, MAX_LV - 1],
+        b15: [39, MAX_LV - 1]
+      };
+
+      const K = {
+        lv: "sw2_lv", gold: "sw2_gold", scrolls: "sw2_scrolls", best: "sw2_best",
+        tries: "sw2_tries", ok: "sw2_ok", keep: "sw2_keep", down: "sw2_down", brk: "sw2_brk",
+        defend: "sw2_defend", totalSell: "sw2_total_sell", curStreak: "sw2_cur_streak",
+        maxStreak: "sw2_max_streak", playSec: "sw2_play_sec", dex: "sw2_dex",
+        protectOn: "sw2_protect_on", sound: "sw2_sound", reEnh: "sw2_re_enh",
+        targetLv: "sw2_target_lv", autoSell: "sw2_auto_sell", lowGoldSell: "sw2_low_gold_sell",
+        b5: "sw2_b5", b10: "sw2_b10", b15: "sw2_b15",
+        b5On: "sw2_b5_on", b10On: "sw2_b10_on", b15On: "sw2_b15_on",
+        premOn: "sw2_prem_on", premFrom: "sw2_prem_from", premTo: "sw2_prem_to",
+        b5From: "sw2_b5_from", b5To: "sw2_b5_to", b10From: "sw2_b10_from", b10To: "sw2_b10_to",
+        b15From: "sw2_b15_from", b15To: "sw2_b15_to",
+        turboOn: "sw2_turbo_on",
+        rebirth: "sw2_rebirth"
+      };
+
+      const rNum = (k, d) => { const v = localStorage.getItem(k); if (v === null) return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
+      const rBool = (k, d) => { const v = localStorage.getItem(k); return v === null ? d : v === "1"; };
+      const save = (k, v) => localStorage.setItem(k, String(v));
+      const fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
+      const fmtShortNum = (n) => {
+        n = Math.floor(Math.max(0, Number(n) || 0));
+        if (n >= 1000000000000) {
+          const jo = Math.floor(n / 1000000000000);
+          const eok = Math.floor((n % 1000000000000) / 100000000);
+          return eok > 0 ? `${jo.toLocaleString("ko-KR")}조 ${eok.toLocaleString("ko-KR")}억` : `${jo.toLocaleString("ko-KR")}조`;
+        }
+        if (n >= 100000000) {
+          const eok = n / 100000000;
+          const v = Number.isInteger(eok) ? eok.toLocaleString("ko-KR") : eok.toLocaleString("ko-KR", { maximumFractionDigits: 1 });
+          return v + "억";
+        }
+        if (n >= 10000) {
+          const man = n / 10000;
+          const v = Number.isInteger(man) ? man.toLocaleString("ko-KR") : man.toLocaleString("ko-KR", { maximumFractionDigits: 1 });
+          return v + "만";
+        }
+        return fmt(n);
+      };
+      const fmtShort = (n) => fmtShortNum(n) + " G";
+      const fmtCountShort = (n) => {
+        const v = Math.floor(Math.max(0, Number(n) || 0));
+        if (v >= 100000000) return Math.floor(v / 100000000).toLocaleString("ko-KR") + "억";
+        if (v >= 10000) return Math.floor(v / 10000).toLocaleString("ko-KR") + "만";
+        return fmt(v);
+      };
+
+      const state = {
+        lv: Math.min(MAX_LV, Math.max(0, rNum(K.lv, 0))),
+        gold: Math.max(0, rNum(K.gold, 50000)),
+        scrolls: Math.max(0, rNum(K.scrolls, 3)),
+        best: Math.min(MAX_LV, Math.max(0, rNum(K.best, 0))),
+        tries: rNum(K.tries, 0),
+        ok: rNum(K.ok, 0),
+        keep: rNum(K.keep, 0),
+        down: rNum(K.down, 0),
+        brk: rNum(K.brk, 0),
+        defend: rNum(K.defend, 0),
+        totalSell: rNum(K.totalSell, 0),
+        curStreak: rNum(K.curStreak, 0),
+        maxStreak: rNum(K.maxStreak, 0),
+        playSec: rNum(K.playSec, 0),
+        dex: (() => { try { const a = JSON.parse(localStorage.getItem(K.dex) || "[0]"); return Array.isArray(a) ? a : [0]; } catch (_) { return [0]; } })(),
+        protectOn: rBool(K.protectOn, false),
+        sound: rBool(K.sound, true),
+        reEnh: rBool(K.reEnh, true),
+        targetLv: Math.min(MAX_LV, Math.max(0, rNum(K.targetLv, 0))),
+        autoSell: rBool(K.autoSell, false),
+        lowGoldSell: rBool(K.lowGoldSell, false),
+        b5: Math.max(0, rNum(K.b5, 0)),
+        b10: Math.max(0, rNum(K.b10, 0)),
+        b15: Math.max(0, rNum(K.b15, 0)),
+        b5On: rBool(K.b5On, false),
+        b10On: rBool(K.b10On, false),
+        b15On: rBool(K.b15On, false),
+        premOn: rBool(K.premOn, false),
+        premFrom: Math.max(0, Math.min(MAX_LV - 1, Math.floor(rNum(K.premFrom, RANGE_DEF.prem[0])))),
+        premTo: Math.max(0, Math.min(MAX_LV - 1, Math.floor(rNum(K.premTo, RANGE_DEF.prem[1])))),
+        b5From: Math.max(0, Math.min(MAX_LV - 1, Math.floor(rNum(K.b5From, RANGE_DEF.b5[0])))),
+        b5To: Math.max(0, Math.min(MAX_LV - 1, Math.floor(rNum(K.b5To, RANGE_DEF.b5[1])))),
+        b10From: Math.max(0, Math.min(MAX_LV - 1, Math.floor(rNum(K.b10From, RANGE_DEF.b10[0])))),
+        b10To: Math.max(0, Math.min(MAX_LV - 1, Math.floor(rNum(K.b10To, RANGE_DEF.b10[1])))),
+        b15From: Math.max(0, Math.min(MAX_LV - 1, Math.floor(rNum(K.b15From, RANGE_DEF.b15[0])))),
+        b15To: Math.max(0, Math.min(MAX_LV - 1, Math.floor(rNum(K.b15To, RANGE_DEF.b15[1])))),
+        turboOn: rBool(K.turboOn, false),
+        rebirth: Math.max(0, Math.floor(rNum(K.rebirth, 0)))
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      // Playtime tracker (only in memory during session, saved on actions/visibility)
+      let sessionStart = Date.now();
+      function getPlaySec() { return state.playSec + Math.floor((Date.now() - sessionStart) / 1000); }
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          state.playSec = getPlaySec();
+          sessionStart = Date.now();
+          save(K.playSec, state.playSec);
+        } else {
+          sessionStart = Date.now();
+        }
+      });
+
+      // Audio
+      let audioCtx = null;
+      function playTone(kind) {
+        if (!state.sound) return;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        try {
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const beep = (f, t, d, type, v) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(f, now + t);
+            g.gain.setValueAtTime(v, now + t); g.gain.exponentialRampToValueAtTime(0.001, now + t + d);
+            o.connect(g); g.connect(audioCtx.destination); o.start(now + t); o.stop(now + t + d);
+          };
+          if (kind === "super") { beep(523, 0, 0.12, "triangle", 0.16); beep(659, 0.07, 0.12, "triangle", 0.16); beep(784, 0.14, 0.14, "triangle", 0.16); beep(1046, 0.21, 0.24, "triangle", 0.18); }
+          else if (kind === "ok") { beep(523, 0, 0.12, "triangle", 0.15); beep(659, 0.07, 0.14, "triangle", 0.15); beep(784, 0.14, 0.2, "triangle", 0.16); }
+          else if (kind === "keep") { beep(240, 0, 0.12, "sawtooth", 0.07); }
+          else if (kind === "bad") { beep(170, 0, 0.16, "square", 0.1); beep(105, 0.1, 0.28, "sawtooth", 0.1); }
+          else if (kind === "sell") { beep(660, 0, 0.08, "sine", 0.12); beep(880, 0.06, 0.14, "sine", 0.12); }
+        } catch (_) {}
+      }
+
+      function spawnHammerAndText(color, label) {
+        const wrap = $("swordWrap");
+        const hf = $("hammerFx");
+        if (hf) {
+          hf.classList.remove("swing");
+          void hf.offsetWidth;
+          hf.classList.add("swing");
+        }
+        const sw = document.createElement("span");
+        sw.className = "shockwave";
+        sw.style.borderColor = color;
+        wrap.appendChild(sw);
+        setTimeout(() => sw.remove(), fxMs(380));
+        if (isPremActive(state.lv)) {
+          const pw = document.createElement("span");
+          pw.className = "shockwave prem";
+          wrap.appendChild(pw);
+          setTimeout(() => pw.remove(), fxMs(580));
+          spawnSparks("#fde047", 14);
+        }
+        if (label) {
+          const ft = document.createElement("span");
+          ft.className = "float-badge";
+          ft.style.color = color;
+          ft.textContent = label;
+          wrap.appendChild(ft);
+          setTimeout(() => ft.remove(), fxMs(580));
+        }
+      }
+
+      function spawnSparks(color, count) {
+        const wrap = $("swordWrap");
+        for (let i = 0; i < count; i++) {
+          const sp = document.createElement("span");
+          sp.className = "spark";
+          const a = Math.random() * Math.PI * 2, d = 32 + Math.random() * 78;
+          sp.style.left = "50%"; sp.style.top = "48%"; sp.style.background = color;
+          sp.style.setProperty("--dx", Math.cos(a) * d + "px");
+          sp.style.setProperty("--dy", Math.sin(a) * d + "px");
+          wrap.appendChild(sp);
+          setTimeout(() => sp.remove(), fxMs(600));
+        }
+      }
+
+      function flash(wrapCls, stageCls) {
+        const w = $("swordWrap"), st = $("forgeStage");
+        w.classList.remove("shake", "pop", "break");
+        st.classList.remove("flash-ok", "flash-super", "flash-keep", "flash-bad");
+        void w.offsetWidth;
+        w.classList.add(wrapCls);
+        st.classList.add(stageCls);
+        setTimeout(() => st.classList.remove("flash-ok", "flash-super", "flash-keep", "flash-bad"), fxMs(220));
+      }
+
+      function normalizeFour(ok, keep, down, brk) {
+        ok = Math.max(0, ok); keep = Math.max(0, keep); down = Math.max(0, down); brk = Math.max(0, brk);
+        const sum = ok + keep + down + brk;
+        if (sum <= 0) return { ok: 100, keep: 0, down: 0, brk: 0 };
+        const arr = [ok, keep, down, brk].map((v) => (v * 100) / sum);
+        const out = arr.map((v) => Math.floor(v));
+        let left = 100 - (out[0] + out[1] + out[2] + out[3]);
+        const order = arr.map((v, idx) => ({ idx, frac: v - out[idx] })).sort((a, b) => b.frac - a.frac);
+        for (let i = 0; i < left; i++) out[order[i].idx] += 1;
+        return { ok: out[0], keep: out[1], down: out[2], brk: out[3] };
+      }
+
+      const BOOST_PRICE = { b5: 17000, b10: 40000, b15: 83000 };
+      const BOOST_NAME = { protect: "파괴 방지 주문서", b5: "+3.5% 확률 강화권", b10: "+7.5% 확률 강화권", b15: "+15% 확률 강화권" };
+      function getBoostNeed(lv) {
+        const s = SWORDS[lv];
+        if (!s || lv >= MAX_LV) return 0;
+        const base = s.def > 0 ? s.def : Math.max(1, Math.floor(lv / 4) + 1);
+        return Math.max(1, Math.ceil(base * 0.6));
+      }
+      function isPremActive(lv) {
+        if (!state.premOn || lv >= MAX_LV) return false;
+        const lo = Math.min(state.premFrom, state.premTo);
+        const hi = Math.max(state.premFrom, state.premTo);
+        return lv >= lo && lv <= hi;
+      }
+      // Probability boost scrolls auto-apply only inside their configured stage range
+      function isBoostActive(key, lv) {
+        if (!state[key + "On"] || lv >= MAX_LV || lv < 0) return false;
+        const from = state[key + "From"], to = state[key + "To"];
+        const lo = Math.min(from, to), hi = Math.max(from, to);
+        return lv >= lo && lv <= hi;
+      }
+      function getRebirthBuff() {
+        const rb = Math.max(0, Math.floor(state.rebirth || 0));
+        return {
+          okPct: Math.min(20, rb * 2),
+          costPct: Math.min(40, rb * 5),
+          sellPct: Math.min(200, rb * 20)
+        };
+      }
+      function getSellPrice(lv) {
+        const s = SWORDS[lv];
+        if (!s) return 0;
+        return Math.floor(s.sell * (1 + getRebirthBuff().sellPct / 100));
+      }
+      function getRebirthLabel() {
+        const rb = getRebirthBuff();
+        return `성공 +${rb.okPct}% · 비용 -${rb.costPct}% · 판매 +${rb.sellPct}%`;
+      }
+      function getTotalEnhCost(lv) {
+        const s = SWORDS[lv];
+        if (!s || lv >= MAX_LV) return 0;
+        const base = isPremActive(lv) ? s.cost * 6 : s.cost;
+        const disc = getRebirthBuff().costPct;
+        const turboMul = state.turboOn ? 1.2 : 1;
+        return Math.max(1, Math.round(base * (1 - disc / 100) * turboMul));
+      }
+      const autoIntervalMs = () => (state.turboOn ? 172 : 345);
+      const fxMs = (ms) => (state.turboOn ? Math.round(ms / 2) : ms);
+      function getActiveBoostPct(lv, requireOwned) {
+        if (lv >= MAX_LV) return 0;
+        const need = getBoostNeed(lv);
+        let pct = getRebirthBuff().okPct;
+        if (isBoostActive("b5", lv) && (!requireOwned || state.b5 >= need)) pct += 3.5;
+        if (isBoostActive("b10", lv) && (!requireOwned || state.b10 >= need)) pct += 7.5;
+        if (isBoostActive("b15", lv) && (!requireOwned || state.b15 >= need)) pct += 15;
+        if (isPremActive(lv)) pct += 20;
+        return pct;
+      }
+
+      function getRates(lv, requireOwned) {
+        const s = SWORDS[lv];
+        if (lv >= MAX_LV) return { ok: 0, keep: 0, down: 0, brk: 0, def: 0 };
+        let ok = s.ok;
+        let keep = s.keep;
+        let down = s.down;
+        let brk = s.brk;
+        // Apply stackable probability boost scrolls (+3.5% / +7.5% / +15%) + Premium Boost (+20%)
+        const boostPct = getActiveBoostPct(lv, requireOwned !== false);
+        if (boostPct > 0 && ok > 0) {
+          const newOk = Math.min(100, +(ok * (1 + boostPct / 100)).toFixed(2));
+          const rem = Math.max(0, +(100 - newOk).toFixed(2));
+          const tot = keep + down + brk;
+          if (tot > 0) {
+            keep = +(rem * (keep / tot)).toFixed(2);
+            down = +(rem * (down / tot)).toFixed(2);
+            brk = Math.max(0, +(rem - keep - down).toFixed(2));
+          } else {
+            keep = rem; down = 0; brk = 0;
+          }
+          ok = newOk;
+        }
+        // Premium Boost exclusive: reduce downgrade probability by 5% and shift to keep
+        if (isPremActive(lv) && down > 0) {
+          const saved = +(down * 0.05).toFixed(2);
+          down = Math.max(0, +(down - saved).toFixed(2));
+          keep = Math.max(0, +(100 - ok - down - brk).toFixed(2));
+        }
+        return { ok, keep, down, brk, def: s.def };
+      }
+
+      function unlockDex(lv) {
+        if (!state.dex.includes(lv)) {
+          state.dex.push(lv);
+          state.dex.sort((a, b) => a - b);
+          save(K.dex, JSON.stringify(state.dex));
+        }
+      }
+
+      function setMsg(cls, txt) {
+        const el = $("stageMsg");
+        el.className = "stage-msg " + cls;
+        el.textContent = txt;
+      }
+
+      // 31 UNIQUE luxury 3-color palettes (blade metal, accent trim/gem, glow tint)
+      const PALETTES = [
+        ["#8d8b84", "#b87352", "#8d8b84"], // +0 녹슨 쇠검
+        ["#7b848c", "#a37b56", "#9ca3af"], // +1 무딘 단검
+        ["#9aa3ad", "#8c9aa8", "#cbd5e1"], // +2 낡은 장검
+        ["#adb8c2", "#d4b483", "#d1d5db"], // +3 수련생의 철검
+        ["#9fb0bf", "#c9975a", "#e2e8f0"], // +4 단련된 강철검
+        ["#c2ccd6", "#d9b878", "#f1f5f9"], // +5 기사의 직검
+        ["#d9e4ee", "#7dd3fc", "#bae6fd"], // +6 은빛 소드
+        ["#cfd9e3", "#38bdf8", "#7dd3fc"], // +7 정예병의 룬검
+        ["#e5eff7", "#0ea5e9", "#38bdf8"], // +8 은빛 룬 블레이드
+        ["#a5d8f5", "#2563eb", "#60a5fa"], // +9 서리꽃 단검
+        ["#bae6fd", "#1d4ed8", "#3b82f6"], // +10 한기의 빙결검
+        ["#e0f2fe", "#0284c7", "#38bdf8"], // +11 설원의 서리대검
+        ["#c4b5fd", "#7c3aed", "#a78bfa"], // +12 번개 송곳니
+        ["#a78bfa", "#4f46e5", "#818cf8"], // +13 폭풍의 장검
+        ["#e9d5ff", "#9333ea", "#c084fc"], // +14 뇌전의 마검
+        ["#fda4af", "#e11d48", "#fb7185"], // +15 붉은 불꽃검
+        ["#fb923c", "#b91c1c", "#f97316"], // +16 화룡의 송곳니
+        ["#fde047", "#dc2626", "#f59e0b"], // +17 용염의 대검
+        ["#334155", "#10b981", "#34d399"], // +18 심연의 흑검 (에메랄드!)
+        ["#1e293b", "#6366f1", "#818cf8"], // +19 그림자 절단기
+        ["#0f172a", "#a855f7", "#c084fc"], // +20 공허의 마검
+        ["#fef3c7", "#d97706", "#fbbf24"], // +21 성좌의 빛검
+        ["#fde68a", "#f59e0b", "#fcd34d"], // +22 여명의 성검
+        ["#ffffff", "#eab308", "#fde047"], // +23 천상의 성검
+        ["#fed7aa", "#ea580c", "#fb923c"], // +24 태양의 심판검
+        ["#fecaca", "#be123c", "#f43f5e"], // +25 황혼의 신벌검
+        ["#e0e7ff", "#3b82f6", "#60a5fa"], // +26 은하수의 검
+        ["#cffafe", "#0891b2", "#22d3ee"], // +27 차원 가르기
+        ["#a7f3d0", "#059669", "#10b981"], // +28 시공의 절단검
+        ["#f5d0fe", "#c026d3", "#e879f9"], // +29 시공의 지배검
+        ["#fef9c3", "#a855f7", "#f59e0b"], // +30 초월신의 검
+        ["#f8fafc", "#eab308", "#e2e8f0"], // +31 창세의 빛검
+        ["#fde047", "#3b82f6", "#facc15"], // +32 성좌의 군주검
+        ["#6ee7b7", "#8b5cf6", "#34d399"], // +33 영원의 오로라검
+        ["#fca5a5", "#dc2626", "#ef4444"], // +34 붉은 일식의 검
+        ["#c4b5fd", "#6d28d9", "#a855f7"], // +35 공허의 군주검
+        ["#fed7aa", "#ea580c", "#f97316"], // +36 불사조 황제의 검
+        ["#a5f3fc", "#0891b2", "#22d3ee"], // +37 무한 크로노스
+        ["#ffffff", "#d4af37", "#f8fafc"], // +38 다이아 세라핌
+        ["#f0abfc", "#a21caf", "#d946ef"], // +39 오메가 용신검
+        ["#fef9c3", "#f59e0b", "#fde047"], // +40 신살의 창세검
+        ["#fff3c4", "#e6b84a", "#ffe9a3"], // +41 태초의 광휘검
+        ["#d9dcff", "#6b7cff", "#c7d2fe"], // +42 운명의 직조검
+        ["#f0abfc", "#a21caf", "#e879f9"], // +43 성운의 심장검
+        ["#c4b5fd", "#5b21b6", "#a78bfa"], // +44 별을 삼킨 검
+        ["#a5f3fc", "#0891b2", "#67e8f9"], // +45 영겁의 시공검
+        ["#bae6fd", "#4f46e5", "#7dd3fc"], // +46 차원의 종결검
+        ["#fda4af", "#be123c", "#fb7185"], // +47 신들의 종말검
+        ["#fef08a", "#d97706", "#fde047"], // +48 불멸의 황금검
+        ["#fed7aa", "#ea580c", "#fb923c"], // +49 태양신의 왕검
+        ["#fff7cc", "#f59e0b", "#ffd700"]  // +50 환생의 궁극검
+      ];
+
+      function buildSwordSvg(lv) {
+        const pal = PALETTES[lv] || PALETTES[0];
+        const primary = pal[0], accent = pal[1], glow = pal[2];
+        const s = lv / 30;
+        const rot = lv % 2 === 0 ? 14 : -12;
+        const defs = `<defs>
+          <linearGradient id="pL${lv}" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#14161c"/><stop offset="35%" stop-color="${primary}"/><stop offset="88%" stop-color="#ffffff"/>
+          </linearGradient>
+          <linearGradient id="pR${lv}" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="${primary}"/><stop offset="100%" stop-color="#12141a"/>
+          </linearGradient>
+          <linearGradient id="acc${lv}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff8e7"/><stop offset="48%" stop-color="${accent}"/><stop offset="100%" stop-color="#1f1b18"/>
+          </linearGradient>
+          <radialGradient id="au${lv}" cx="50%" cy="48%" r="50%">
+            <stop offset="0%" stop-color="${glow}" stop-opacity="${(0.18 + s * 0.25).toFixed(2)}"/>
+            <stop offset="100%" stop-color="${glow}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>`;
+
+        let halo = `<circle cx="110" cy="100" r="${48 + s * 24}" fill="url(#au${lv})"/>`;
+        if (lv >= 12) halo += `<circle cx="110" cy="100" r="${56 + (lv % 4) * 4}" fill="none" stroke="${glow}" stroke-width="0.65" stroke-opacity="0.38"/>`;
+        if (lv >= 20) halo += `<ellipse cx="110" cy="96" rx="${62 + s * 12}" ry="16" fill="none" stroke="${accent}" stroke-width="0.8" stroke-opacity="0.4" transform="rotate(${-24 + lv} 110 96)"/>`;
+
+        // 10 TOTALLY DIFFERENT weapon archetypes (cycles with growing ornament by level)
+        const arch = lv % 10;
+        let body = "";
+        if (arch === 0) {
+          // 0: 숏 대거 / 낡은 글라디우스
+          body = `<path d="M110 40 L94 74 L97 136 L110 136 Z" fill="url(#pL${lv})"/>
+                  <path d="M110 40 L126 74 L123 136 L110 136 Z" fill="url(#pR${lv})"/>
+                  <rect x="82" y="135" width="56" height="9" rx="3" fill="url(#acc${lv})"/>
+                  <rect x="103" y="144" width="14" height="38" rx="3" fill="#2a221d"/>
+                  <circle cx="110" cy="190" r="8" fill="url(#acc${lv})"/>`;
+        } else if (arch === 1) {
+          // 1: 우아한 곡도 카타나 (Katana)
+          body = `<path d="M126 16 Q102 68 104 138 L116 138 Q116 70 134 22 Z" fill="url(#pL${lv})"/>
+                  <path d="M126 16 Q106 68 108 138" fill="none" stroke="#fff" stroke-width="1" stroke-opacity="0.8"/>
+                  <ellipse cx="110" cy="138" rx="18" ry="5.5" fill="url(#acc${lv})"/>
+                  <rect x="104.5" y="142" width="11" height="48" rx="2" fill="#18181b"/>
+                  <path d="M104.5 152 L115.5 156 M104.5 162 L115.5 166 M104.5 172 L115.5 176 M104.5 182 L115.5 186" stroke="${accent}" stroke-width="1.4"/>`;
+        } else if (arch === 2) {
+          // 2: 귀족용 레이피어 (바스켓 힐트!)
+          body = `<polygon points="110,12 105.5,134 114.5,134" fill="url(#pL${lv})"/>
+                  <line x1="110" y1="14" x2="110" y2="134" stroke="#fff" stroke-width="0.9"/>
+                  <path d="M74 132 Q110 156 146 132" fill="none" stroke="url(#acc${lv})" stroke-width="3.2"/>
+                  <path d="M84 146 Q110 124 136 146" fill="none" stroke="${accent}" stroke-width="1.8"/>
+                  <circle cx="110" cy="139" r="5" fill="#fff"/>
+                  <rect x="106" y="144" width="8" height="44" rx="2" fill="#231f20"/>
+                  <polygon points="110,188 117,198 110,206 103,198" fill="url(#acc${lv})"/>`;
+        } else if (arch === 3) {
+          // 3: 넓은 양날 클레이모어 (스코틀랜드 대검)
+          body = `<path d="M110 14 L88 44 L92 138 L110 138 Z" fill="url(#pL${lv})"/>
+                  <path d="M110 14 L132 44 L128 138 L110 138 Z" fill="url(#pR${lv})"/>
+                  <rect x="107.5" y="42" width="5" height="82" rx="2" fill="#141418" opacity="0.45"/>
+                  <path d="M62 122 L110 140 L158 122 L152 132 L110 148 L68 132 Z" fill="url(#acc${lv})"/>
+                  <circle cx="62" cy="122" r="4.5" fill="${glow}"/><circle cx="158" cy="122" r="4.5" fill="${glow}"/>
+                  <rect x="103" y="145" width="14" height="46" rx="3" fill="#271f1a"/>
+                  <circle cx="110" cy="199" r="9.5" fill="url(#acc${lv})"/>`;
+        } else if (arch === 4) {
+          // 4: 곡선 사브르 / 시미터 (아라비안 곡도)
+          body = `<path d="M138 18 Q104 38 92 78 Q88 114 102 138 L118 138 Q112 108 118 82 Q128 48 148 26 Z" fill="url(#pL${lv})"/>
+                  <path d="M138 18 Q108 40 98 80 Q94 110 105 136" fill="none" stroke="#fff" stroke-width="1" stroke-opacity="0.7"/>
+                  <path d="M74 134 Q110 148 146 134 Q150 156 118 186" fill="none" stroke="url(#acc${lv})" stroke-width="3.4"/>
+                  <rect x="102" y="140" width="15" height="42" rx="4" fill="#2c1d18"/>
+                  <circle cx="110" cy="190" r="8" fill="url(#acc${lv})"/>`;
+        } else if (arch === 5) {
+          // 5: 크리스 웨이브 세리머니얼 검
+          body = `<path d="M110 10 Q96 34 112 52 Q94 74 110 96 Q92 116 102 138 L120 138 Q130 116 116 96 Q130 74 116 52 Q126 34 110 10 Z" fill="url(#pL${lv})"/>
+                  <path d="M110 18 Q104 36 114 54 Q102 74 112 96 Q104 116 110 136" fill="none" stroke="#fff" stroke-width="1.2"/>
+                  <path d="M64 134 Q88 122 110 136 Q132 122 156 134 L142 150 Q110 144 78 150 Z" fill="url(#acc${lv})"/>
+                  <rect x="102.5" y="146" width="15" height="42" rx="3" fill="#1e1b18"/>
+                  <polygon points="110,185 121,197 110,208 99,197" fill="url(#acc${lv})"/>`;
+        } else if (arch === 6) {
+          // 6: 할로우 트윈블레이드 (중앙 빈 공간!)
+          body = `<path d="M104 10 L82 48 L88 138 L104 138 Z" fill="url(#pL${lv})"/>
+                  <path d="M116 10 L138 48 L132 138 L116 138 Z" fill="url(#pR${lv})"/>
+                  <line x1="110" y1="14" x2="110" y2="136" stroke="${glow}" stroke-width="2.4" stroke-opacity="0.9"/>
+                  <path d="M56 128 L96 140 L110 124 L124 140 L164 128 L148 150 L110 144 L72 150 Z" fill="url(#acc${lv})"/>
+                  <rect x="102" y="146" width="16" height="44" rx="3" fill="#111827"/>
+                  <polygon points="110,186 122,199 110,210 98,199" fill="url(#acc${lv})"/>`;
+        } else if (arch === 7) {
+          // 7: 날개 달린 세라핌 성검
+          body = `<path d="M110 8 L90 46 L94 138 L110 138 Z" fill="url(#pL${lv})"/>
+                  <path d="M110 8 L130 46 L126 138 L110 138 Z" fill="url(#pR${lv})"/>
+                  <path d="M36 112 Q66 100 100 132 L82 148 Q54 136 36 112 Z" fill="url(#acc${lv})"/>
+                  <path d="M184 112 Q154 100 120 132 L138 148 Q166 136 184 112 Z" fill="url(#acc${lv})"/>
+                  <polygon points="110,124 122,138 110,152 98,138" fill="#fff" stroke="${accent}" stroke-width="1.2"/>
+                  <rect x="102" y="148" width="16" height="42" rx="3" fill="#2d241b"/>
+                  <polygon points="110,186 122,199 110,210 98,199" fill="url(#acc${lv})"/>`;
+        } else if (arch === 8) {
+          // 8: 아스트롤라베 천구 신검
+          body = `<path d="M110 8 L88 50 L96 138 L124 138 L132 50 Z" fill="url(#pL${lv})"/>
+                  <circle cx="110" cy="68" r="14" fill="none" stroke="${accent}" stroke-width="2"/>
+                  <circle cx="110" cy="68" r="6" fill="#fff"/>
+                  <path d="M52 134 Q110 112 168 134 L152 148 Q110 140 68 148 Z" fill="url(#acc${lv})"/>
+                  <rect x="102" y="146" width="16" height="44" rx="3" fill="#18181b"/>
+                  <circle cx="110" cy="198" r="10" fill="url(#acc${lv})"/>`;
+        } else {
+          // 9: 로얄 크라운 초월 대검
+          body = `<path d="M110 4 L84 44 L90 140 L110 140 Z" fill="url(#pL${lv})"/>
+                  <path d="M110 4 L136 44 L130 140 L110 140 Z" fill="url(#pR${lv})"/>
+                  <polygon points="110,36 122,64 110,92 98,64" fill="#fff" stroke="${accent}" stroke-width="1.4"/>
+                  <path d="M32 104 L68 122 L88 106 L110 132 L132 106 L152 122 L188 104 L162 148 Q110 156 58 148 Z" fill="url(#acc${lv})"/>
+                  <rect x="101" y="148" width="18" height="42" rx="4" fill="#1e1b2e"/>
+                  <polygon points="110,186 125,200 110,212 95,200" fill="url(#acc${lv})"/>`;
+        }
+
+        // Apply level-specific palette directly to stage ambient aura
+        return `${defs}${halo}<g transform="rotate(${rot} 110 112)">${body}</g>`;
+      }
+
+      let lastRenderedLv = -1;
+      function render() {
+        const s = SWORDS[state.lv];
+        const r = getRates(state.lv, false);
+
+        $("appRoot").classList.toggle("turbo-on", state.turboOn);
+        $("lockSlot1").classList.toggle("on", autoFixed && !state.turboOn);
+        $("lockSlot2").classList.toggle("on", state.turboOn);
+        $("lockSlot2").setAttribute("aria-pressed", state.turboOn ? "true" : "false");
+        $("goldDisplay").textContent = fmtShort(state.gold);
+        $("topScrollDisplay").textContent = fmtCountShort(state.scrolls);
+        const rbBadgeEl = $("rebirthBadge");
+        if (state.rebirth > 0) {
+          rbBadgeEl.style.display = "inline-flex";
+          rbBadgeEl.textContent = `🔄 ${fmt(state.rebirth)}환생`;
+        } else {
+          rbBadgeEl.style.display = "none";
+        }
+
+        const pal = PALETTES[s.lv] || PALETTES[0];
+        $("stageLv").textContent = `+${s.lv}`;
+        $("stageLv").style.color = pal[2];
+        $("stageName").textContent = s.name;
+        $("stageSub").textContent = `${s.tier} · 최고 기록 +${state.best}`;
+        $("forgeStage").style.setProperty("--blade-glow", pal[2] + "36");
+        $("forgeStage").style.setProperty("--tier-color", pal[2]);
+        $("swordRing").style.borderColor = pal[1];
+        const imgEl = $("swordImg");
+        if (lastRenderedLv !== s.lv) {
+          imgEl.src = `lv-${s.lv}.jpg`;
+          imgEl.style.filter = `contrast(1.12) brightness(1.06) drop-shadow(0 0 20px ${pal[2]})`;
+          lastRenderedLv = s.lv;
+        }
+
+        $("barOk").style.width = r.ok + "%";
+        $("barKeep").style.width = r.keep + "%";
+        $("barDown").style.width = r.down + "%";
+        $("barBad").style.width = r.brk + "%";
+
+        const activePct = getActiveBoostPct(state.lv, false);
+        const ownedPct = getActiveBoostPct(state.lv, true);
+        const baseOk = s.ok;
+        const gain = +(r.ok - baseOk).toFixed(2);
+        $("oddOk").textContent = (activePct > 0 && gain > 0) ? `${r.ok}% (+${gain}%)` : `${r.ok}%`;
+        $("oddKeep").textContent = r.keep + "%";
+        $("oddDown").textContent = r.down + "%";
+        $("oddBad").textContent = r.brk + "%";
+
+        const bNeedNow = getBoostNeed(state.lv);
+        const anyBoostLack = state.lv < MAX_LV && ["b5", "b10", "b15"].some((k) => isBoostActive(k, state.lv) && state[k] < bNeedNow);
+        $("curSellVal").textContent = fmtShort(getSellPrice(s.lv));
+        if (s.lv >= MAX_LV) {
+          $("nextStepLabel").textContent = "최고 단계 달성";
+        } else if (activePct > 0) {
+          $("nextStepLabel").innerHTML = anyBoostLack
+            ? `<span style="white-space:nowrap;">+${s.lv + 1} (+${activePct}%) <strong style="display:inline-flex;align-items:center;white-space:nowrap;color:#f87171;background:rgba(248,113,113,0.18);border:1px solid rgba(248,113,113,0.65);border-radius:5px;padding:1px 6px;font-size:10px;">⚠ 보유부족</strong></span>`
+            : `<span style="white-space:nowrap;">다음 → +${s.lv + 1} (+${activePct}%)</span>`;
+        } else {
+          $("nextStepLabel").textContent = `다음 단계 → +${s.lv + 1}`;
+        }
+
+        $("protectSwitch").classList.toggle("on", state.protectOn);
+        $("protectSub").textContent = r.brk === 0
+          ? `이 등급은 파괴 확률 0% · 보유 ${fmt(state.scrolls)}장`
+          : `방어 시 ${r.def}장 소모 · 보유 ${fmt(state.scrolls)}장`;
+
+        const premLo = Math.min(state.premFrom, state.premTo);
+        const premHi = Math.max(state.premFrom, state.premTo);
+        const premAct = isPremActive(state.lv);
+        $("forgeStage").classList.toggle("prem-on", premAct);
+        document.body.classList.toggle("prem-active", premAct);
+        $("premSwitch").classList.toggle("on", state.premOn);
+        $("setPremSw").classList.toggle("on", state.premOn);
+        $("setPremFromSel").value = String(state.premFrom);
+        $("setPremToSel").value = String(state.premTo);
+        $("setB5FromSel").value = String(state.b5From);
+        $("setB5ToSel").value = String(state.b5To);
+        $("setB10FromSel").value = String(state.b10From);
+        $("setB10ToSel").value = String(state.b10To);
+        $("setB15FromSel").value = String(state.b15From);
+        $("setB15ToSel").value = String(state.b15To);
+        $("setPremSub").textContent = state.premOn ? `켜짐 · 구간 +${premLo}~+${premHi} (+20% · 하락-5% · ×5)` : `꺼짐 · 구간 +${premLo}~+${premHi}`;
+        if (!state.premOn) {
+          $("premSub").textContent = `꺼짐 · 구간 +${premLo}~+${premHi} (설정에서 변경)`;
+        } else if (premAct) {
+          const turboMul = state.turboOn ? 1.2 : 1;
+          const baseCostDisc = Math.max(1, Math.round(s.cost * (1 - getRebirthBuff().costPct / 100) * turboMul));
+          const extraPrem = Math.max(0, getTotalEnhCost(state.lv) - baseCostDisc);
+          $("premSub").textContent = `적용 중 · +${premLo}~+${premHi} · 추가 +${fmtShort(extraPrem)}`;
+        } else {
+          $("premSub").textContent = `대기 중 · +${premLo}~+${premHi} 진입 시 자동 ON`;
+        }
+
+        const totalCostNow = getTotalEnhCost(state.lv);
+        const goldLackBlock = state.lv < MAX_LV && state.gold < totalCostNow && !(state.lowGoldSell && state.lv >= 1);
+        const costNoteParts = [];
+        if (premAct) costNoteParts.push("프리미엄");
+        if (state.turboOn) costNoteParts.push("2배속");
+        const enhSubCostTxt = costNoteParts.length ? `비용 ${fmtShort(totalCostNow)} (${costNoteParts.join("+")} 포함)` : `비용 ${fmtShort(totalCostNow)}`;
+
+        const eb = $("enhanceBtn");
+        if (s.lv >= MAX_LV) {
+          eb.disabled = true;
+          eb.classList.remove("auto-on", "turbo-auto");
+          $("enhMainLabel").textContent = "👑 최고 단계 (+50)";
+          $("enhSubLabel").textContent = "🔄 환생 또는 판매 가능";
+        } else if (anyBoostLack) {
+          eb.disabled = true;
+          eb.classList.remove("auto-on", "turbo-auto");
+          $("enhMainLabel").textContent = "⚠ 강화권 보유부족";
+          $("enhSubLabel").textContent = "상점에서 구매하거나 강화권 끄기";
+        } else if (goldLackBlock) {
+          eb.disabled = true;
+          eb.classList.remove("auto-on", "turbo-auto");
+          $("enhMainLabel").textContent = "⚠ 골드 부족";
+          $("enhSubLabel").textContent = `필요 ${fmtShort(totalCostNow)}`;
+        } else if (autoFixed) {
+          eb.disabled = false;
+          eb.classList.add("auto-on");
+          eb.classList.toggle("turbo-auto", state.turboOn);
+          $("enhMainLabel").textContent = state.turboOn ? "⚡2× 자동 중 (+20%) · 탭 정지" : "🔒 자동 중 · 탭 정지";
+          $("enhSubLabel").textContent = enhSubCostTxt;
+        } else {
+          eb.disabled = false;
+          eb.classList.remove("auto-on", "turbo-auto");
+          $("enhMainLabel").textContent = "🔥 강화하기";
+          $("enhSubLabel").textContent = enhSubCostTxt;
+        }
+        enhWrap.classList.toggle("disabled", eb.disabled);
+
+        const sellEl = $("sellBtn");
+        if (s.lv === 0) {
+          sellEl.disabled = true;
+          sellEl.textContent = "💰 판매 (0강 불가)";
+        } else {
+          sellEl.disabled = false;
+          sellEl.textContent = `💰 판매 (${fmtShort(getSellPrice(s.lv))})`;
+        }
+        $("footTries").textContent = fmt(state.tries);
+        $("footOk").textContent = fmt(state.ok);
+        $("footBrk").textContent = fmt(state.brk);
+        $("footBest").textContent = `+${state.best}`;
+
+        // Settings switches sync
+        $("setSoundSw").classList.toggle("on", state.sound);
+        $("setSoundSub").textContent = state.sound ? "효과음 켜짐" : "효과음 꺼짐";
+        $("setReEnhSw").classList.toggle("on", state.reEnh);
+        $("setReEnhSub").textContent = state.reEnh ? "켜짐 · 꾹 누르면 파괴돼도 새 검 받고 계속 강화" : "꺼짐 · 파괴되면 멈춤";
+        $("setTurboSw").classList.toggle("on", state.turboOn);
+        $("setTurboSub").textContent = state.turboOn ? "켜짐 · 172ms · 강화비 +20% 적용 중" : "꺼짐 · 345ms → 172ms · 강화비 20% 추가";
+        $("setTargetSel").value = String(state.targetLv);
+        const targetAtMax = state.targetLv >= MAX_LV;
+        $("setTargetSub").textContent = state.targetLv > 0
+          ? (targetAtMax ? "+50 달성 시 멈춤 · 자동 판매 보류" : `+${state.targetLv} 달성 시 ${state.autoSell ? "자동 판매 후 계속" : "멈춤"}`)
+          : "꺼짐";
+        $("setAutoSellSw").classList.toggle("on", state.autoSell);
+        $("setAutoSellSub").textContent = state.autoSell && state.targetLv > 0
+          ? (targetAtMax ? "켜짐 · +50 도달 시 자동 판매 보류 (멈춤)" : `켜짐 · +${state.targetLv} 도달 시 자동 판매`)
+          : `꺼짐${state.targetLv > 0 ? ` · +${state.targetLv} 도달 시 멈춤` : ""}`;
+        $("setLowGoldSellSw").classList.toggle("on", state.lowGoldSell);
+        $("setLowGoldSellSub").textContent = state.lowGoldSell ? "켜짐 · 골드 부족 시 현재 검(1강↑) 자동 판매 후 계속" : "꺼짐 · 골드 부족하면 멈춤";
+
+        // Boost chips sync (show exact resulting success% when toggled + strong lack warning)
+        const bNeed = getBoostNeed(state.lv);
+        [["5", "b5", 3.5, state.b5, state.b5On], ["10", "b10", 7.5, state.b10, state.b10On], ["15", "b15", 15, state.b15, state.b15On]].forEach(([p, key, pctNum, cnt, on]) => {
+          const bLo = Math.min(state[key + "From"], state[key + "To"]);
+          const bHi = Math.max(state[key + "From"], state[key + "To"]);
+          const inRange = state.lv < MAX_LV && state.lv >= bLo && state.lv <= bHi;
+          const active = isBoostActive(key, state.lv);
+          const pending = on && !active;
+          const lack = active && cnt < bNeed;
+          const chipEl = $("boostBtn" + p);
+          chipEl.classList.toggle("on", active && !lack);
+          chipEl.classList.toggle("wait", pending);
+          chipEl.classList.toggle("lack", lack);
+          const previewPct = (on || !inRange) ? activePct : (activePct + pctNum);
+          const nextOk = Math.min(100, +(baseOk * (1 + previewPct / 100)).toFixed(2));
+          const subEl = $("boostSub" + p);
+          if (lack) subEl.innerHTML = `⚠ 부족 ${fmt(cnt)}/${bNeed}<br/>→ ${nextOk}%`;
+          else if (pending) subEl.innerHTML = `대기 · +${bLo}~+${bHi}<br/>→ ${nextOk}%`;
+          else subEl.innerHTML = `${fmt(cnt)}장 · 필요 ${bNeed}<br/>→ ${nextOk}%`;
+        });
+        // Rebirth button (only exists visually at +50 — zero extra height otherwise)
+        const canRb = s.lv >= MAX_LV;
+        if (!canRb) rbArmed = false;
+        const rbBtnEl = $("rebirthBtn");
+        rbBtnEl.style.display = canRb ? "" : "none";
+        rbBtnEl.classList.toggle("armed", canRb && rbArmed);
+        rbBtnEl.textContent = (canRb && rbArmed) ? "⚠️ 다시 탭!" : "🔄 환생하기";
+        $("actionRow").classList.toggle("three", canRb);
+        const rmrEl = $("rankMyRebirth");
+        if (rmrEl) rmrEl.textContent = state.rebirth > 0 ? `🔄 ${fmt(state.rebirth)}환생 · ${getRebirthLabel()}` : "🔄 환생 0회 · +50강 달성 시 환생 가능";
+
+        if (typeof refreshOpenModals === "function") refreshOpenModals();
+      }
+
+      function sellCurrent(autoReason) {
+        if (state.lv <= 0) {
+          setMsg("keep", "0강 검은 판매할 수 없어요.");
+          return;
+        }
+        const s = SWORDS[state.lv];
+        const price = getSellPrice(state.lv);
+        state.gold += price;
+        save(K.gold, state.gold);
+        state.totalSell += price;
+        save(K.totalSell, state.totalSell);
+        state.lv = 0;
+        save(K.lv, 0);
+        playTone("sell");
+        setMsg("ok", autoReason ? `+${s.lv} 목표 도달! 자동 판매 (+${fmtShort(price)})` : `${fmtShort(price)} 판매 완료!`);
+        render();
+      }
+
+      function doEnhance() {
+        const lv = state.lv;
+        if (lv >= MAX_LV) { stopAutoAll(); return false; }
+        const s = SWORDS[lv];
+        const bNeedChk = getBoostNeed(lv);
+        if (["b5", "b10", "b15"].some((k) => isBoostActive(k, lv) && state[k] < bNeedChk)) {
+          setMsg("bad", `⚠ 확률 강화권 보유부족 (${bNeedChk}장 필요)`);
+          playTone("keep");
+          stopAutoAll();
+          render();
+          return false;
+        }
+        const totalCost = getTotalEnhCost(lv);
+        if (state.gold < totalCost) {
+          if (state.lowGoldSell && lv >= 1) {
+            sellCurrent(true);
+            setMsg("ok", `💸 골드 부족! +${lv} 자동 판매 (+${fmtShort(getSellPrice(lv))})`);
+            render();
+            return true;
+          }
+          setMsg("bad", `⚠ 골드 부족 (${fmtShort(totalCost)} 필요)`);
+          playTone("keep");
+          stopAutoAll();
+          render();
+          return false;
+        }
+        state.gold -= totalCost;
+        save(K.gold, state.gold);
+
+        const r = getRates(lv);
+        // Consume active probability boost scrolls (stackable) — only inside each boost's configured range
+        const bNeed = getBoostNeed(lv);
+        ["b5", "b10", "b15"].forEach((k) => {
+          if (isBoostActive(k, lv)) {
+            if (state[k] >= bNeed) { state[k] -= bNeed; save(K[k], state[k]); }
+            else { state[k + "On"] = false; save(K[k + "On"], "0"); }
+          }
+        });
+        state.tries += 1;
+        save(K.tries, state.tries);
+
+        const roll = Math.random() * 100;
+        if (roll < r.ok) {
+          const isSuper = Math.random() * 100 < SUPER_RATE;
+          const jump = (isSuper && lv + 2 <= MAX_LV) ? 2 : 1;
+          state.lv += jump;
+          state.ok += 1;
+          state.curStreak += 1;
+          if (state.curStreak > state.maxStreak) { state.maxStreak = state.curStreak; save(K.maxStreak, state.maxStreak); }
+          if (state.lv > state.best) { state.best = state.lv; save(K.best, state.best); }
+          for (let i = lv + 1; i <= state.lv; i++) unlockDex(i);
+          save(K.lv, state.lv); save(K.ok, state.ok); save(K.curStreak, state.curStreak);
+
+          spawnSparks(isSuper ? "#f5c542" : SWORDS[state.lv].color, isSuper ? 22 : 14);
+          spawnHammerAndText(isSuper ? "#f5c542" : "#2ecc71", isSuper ? "+2 대성공!" : `+${jump}`);
+          flash("pop", isSuper ? "flash-super" : "flash-ok");
+          playTone(isSuper ? "super" : "ok");
+          scheduleRankSync(false);
+
+          // +50 도달: autoSell 여부와 관계없이 자동 판매하지 않고 정지 (환생 보호)
+          if (state.lv >= MAX_LV) {
+            setMsg("super", "🎉 +50강 도달! 환생 또는 판매하세요!");
+            playTone("super");
+            spawnSparks("#ffd700", 26);
+            spawnHammerAndText("#ffd700", "🎉 +50 도달!");
+            flash("pop", "flash-super");
+            stopAutoAll();
+            render();
+            return false;
+          }
+          if (state.targetLv > 0 && state.lv >= state.targetLv) {
+            if (state.autoSell) {
+              sellCurrent(true);
+              return true;
+            } else {
+              setMsg("super", `목표 +${state.lv} ${SWORDS[state.lv].name} 달성!`);
+              stopAutoAll();
+              render();
+              return false;
+            }
+          }
+          setMsg(isSuper ? "super" : "ok", isSuper ? `대성공(+2)! ${SWORDS[state.lv].name}` : `성공! ${SWORDS[state.lv].name}`);
+          render();
+          return true;
+        } else if (roll < r.ok + r.keep) {
+          state.keep += 1;
+          save(K.keep, state.keep);
+          setMsg("keep", "유지됐어요. 한 번 더!");
+          spawnSparks("#d8d0c8", 6);
+          spawnHammerAndText("#d8d0c8", "유지");
+          flash("shake", "flash-keep");
+          playTone("keep");
+          render();
+          return true;
+        } else if (roll < r.ok + r.keep + r.down) {
+          state.down += 1;
+          state.curStreak = 0;
+          state.lv = Math.max(0, state.lv - 1);
+          save(K.down, state.down); save(K.curStreak, 0); save(K.lv, state.lv);
+          setMsg("keep", `단계 하락 (-1) · +${state.lv} ${SWORDS[state.lv].name}`);
+          spawnSparks("#f59e0b", 10);
+          spawnHammerAndText("#f59e0b", "-1 하락");
+          flash("shake", "flash-bad");
+          playTone("keep");
+          render();
+          return true;
+        } else {
+          // Break roll: check protection scroll
+          if (state.protectOn && r.def > 0 && state.scrolls >= r.def) {
+            state.scrolls -= r.def;
+            state.defend += 1;
+            save(K.scrolls, state.scrolls);
+            save(K.defend, state.defend);
+            setMsg("ok", `🛡️ 주문서 ${r.def}장으로 파괴 방어!`);
+            spawnSparks("#5ab0ff", 14);
+            spawnHammerAndText("#5ab0ff", "🛡️ 방어!");
+            flash("shake", "flash-keep");
+            playTone("keep");
+            render();
+            return true;
+          }
+          state.brk += 1;
+          state.curStreak = 0;
+          state.lv = 0;
+          save(K.brk, state.brk); save(K.curStreak, 0); save(K.lv, 0);
+          setMsg("bad", "💥 검이 파괴되었습니다! +0 녹슨 쇠검 지급");
+          spawnSparks("#ef5350", 20);
+          spawnHammerAndText("#ef5350", "💥 파괴!");
+          flash("break", "flash-bad");
+          playTone("bad");
+          render();
+          if (!state.reEnh) { stopAutoAll(); return false; }
+          return true;
+        }
+      }
+
+      // Hold & Slide-to-lock auto enhance (slide right: 46px = 🔒 1× auto, 105px = ⚡2× auto +20%)
+      let autoFixed = false, autoInt = null, holdTimer = null, holdInt = null, suppressClick = false;
+      let startX = null, startY = null, pId = null, lockTier = 0;
+      const SLIDE_TIER1_PX = 46, SLIDE_TIER2_PX = 105;
+      const enhEl = $("enhanceBtn"), enhWrap = $("enhanceWrap"), lockCalloutEl = $("lockCallout");
+
+      function stopHold() {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (holdInt) { clearInterval(holdInt); holdInt = null; }
+      }
+      function stopAutoAll() {
+        stopHold();
+        if (autoInt) { clearInterval(autoInt); autoInt = null; }
+        const wasAuto = autoFixed;
+        autoFixed = false;
+        if (wasAuto) render();
+      }
+      function startAutoFixed() {
+        stopHold();
+        autoFixed = true;
+        render();
+        restartAutoInt();
+      }
+      function restartAutoInt() {
+        if (autoInt) { clearInterval(autoInt); autoInt = null; }
+        if (!autoFixed) return;
+        autoInt = setInterval(() => {
+          if (!autoFixed) { stopAutoAll(); return; }
+          const cont = doEnhance();
+          if (!cont || state.lv >= MAX_LV) stopAutoAll();
+        }, autoIntervalMs());
+      }
+      function startHoldInt() {
+        if (holdInt) { clearInterval(holdInt); holdInt = null; }
+        holdInt = setInterval(() => {
+          if (!holdActive) { stopHold(); return; }
+          const cont = doEnhance();
+          if (!cont || state.lv >= MAX_LV) { holdActive = false; stopHold(); }
+        }, autoIntervalMs());
+      }
+      function toggleTurbo() {
+        state.turboOn = !state.turboOn;
+        save(K.turboOn, state.turboOn ? "1" : "0");
+        if (autoFixed) restartAutoInt();
+        if (holdActive) startHoldInt();
+        render();
+      }
+
+      let holdActive = false;
+      function updateSlideTier(tier) {
+        if (tier === lockTier) return;
+        lockTier = tier;
+        enhWrap.classList.toggle("tier-1", lockTier === 1);
+        enhWrap.classList.toggle("tier-2", lockTier === 2);
+        lockCalloutEl.textContent = lockTier === 2 ? "⚡ 2× 자동 고정 (+20%)" : "🔒 자동 고정 (1×)";
+        // Sliding away from a press cancels the hold-to-enhance timer (slide locks instead)
+        if (lockTier > 0 && !autoFixed) { holdActive = false; stopHold(); }
+      }
+      enhEl.addEventListener("contextmenu", (e) => e.preventDefault());
+      enhEl.addEventListener("pointerdown", (e) => {
+        if (enhEl.disabled || e.button > 0) return;
+        suppressClick = false; holdActive = false; startX = e.clientX; startY = e.clientY; pId = e.pointerId;
+        updateSlideTier(0);
+        try { enhEl.setPointerCapture(e.pointerId); } catch (_) {}
+        enhWrap.classList.add("dragging"); enhEl.classList.add("dragging");
+        stopHold();
+        if (autoFixed) return; // already auto: slide again to switch 1×↔2×, plain tap stops it
+        holdTimer = setTimeout(() => {
+          holdActive = true;
+          suppressClick = true;
+          const firstCont = doEnhance();
+          if (firstCont && holdActive && state.lv < MAX_LV) startHoldInt();
+          else holdActive = false;
+        }, 200);
+      });
+      enhEl.addEventListener("pointermove", (e) => {
+        if (pId !== e.pointerId || startX === null) return;
+        const dx = e.clientX - startX, dy = startY - e.clientY;
+        enhEl.style.transform = dx > 8 ? `translateX(-${Math.min(dx, 100) * 0.62}px)` : "";
+        const tier = dx >= SLIDE_TIER2_PX ? 2 : ((dx >= SLIDE_TIER1_PX || dy >= SLIDE_TIER1_PX) ? 1 : 0);
+        updateSlideTier(tier);
+      });
+      function endPtr(e) {
+        if (pId !== e.pointerId) return;
+        const goTier = lockTier;
+        holdActive = false;
+        startX = null; startY = null; pId = null; lockTier = 0;
+        try { enhEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        enhWrap.classList.remove("dragging", "tier-1", "tier-2"); enhEl.classList.remove("dragging"); enhEl.style.transform = "";
+        stopHold();
+        if (goTier > 0 && state.lv < MAX_LV) {
+          suppressClick = true;
+          const wantTurbo = goTier === 2;
+          if (state.turboOn !== wantTurbo) { state.turboOn = wantTurbo; save(K.turboOn, wantTurbo ? "1" : "0"); }
+          if (autoFixed) { restartAutoInt(); render(); }
+          else startAutoFixed();
+        }
+      }
+      enhEl.addEventListener("pointerup", endPtr);
+      enhEl.addEventListener("pointercancel", (e) => {
+        // Ignore stray cancel while user is deliberately holding unless they let go
+        if (holdActive) return;
+        if (pId !== e.pointerId) return;
+        holdActive = false; startX = null; startY = null; pId = null; lockTier = 0;
+        try { enhEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        enhWrap.classList.remove("dragging", "tier-1", "tier-2"); enhEl.classList.remove("dragging"); enhEl.style.transform = "";
+        stopHold();
+      });
+      enhEl.addEventListener("click", () => {
+        if (suppressClick) { suppressClick = false; return; }
+        if (autoFixed) { stopAutoAll(); setMsg("", "자동 강화를 정지했어요."); return; }
+        doEnhance();
+      });
+      // ⚡2× chip: tap to toggle 2× speed (also switches a running auto lock between 1× ↔ 2×)
+      $("lockSlot2").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (enhEl.disabled) return;
+        toggleTurbo();
+      });
+      $("swordWrap").addEventListener("click", doEnhance);
+      $("sellBtn").addEventListener("click", () => sellCurrent(false));
+
+      // Rebirth (환생) — only armed/visible at +50, resets current sword lv to +0 only
+      let rbArmed = false, rbArmT = null;
+      function doRebirth() {
+        if (state.lv < MAX_LV) return;
+        stopAutoAll();
+        state.rebirth = Math.max(0, Math.floor(state.rebirth || 0)) + 1;
+        state.lv = 0;
+        state.curStreak = 0;
+        save(K.rebirth, state.rebirth);
+        save(K.lv, 0);
+        save(K.curStreak, 0);
+        playTone("super");
+        spawnSparks("#ffd700", 26);
+        spawnHammerAndText("#ffd700", "🔄 환생!");
+        flash("pop", "flash-super");
+        renderTargetOptions();
+        setMsg("super", `🔄 ${state.rebirth}환생! ${getRebirthLabel()}`);
+        render();
+        scheduleRankSync(false);
+      }
+      $("rebirthBtn").addEventListener("click", () => {
+        if (state.lv < MAX_LV) return;
+        if (!rbArmed) {
+          rbArmed = true;
+          if (rbArmT) clearTimeout(rbArmT);
+          rbArmT = setTimeout(() => { rbArmT = null; rbArmed = false; render(); }, 3000);
+          render();
+          return;
+        }
+        if (rbArmT) { clearTimeout(rbArmT); rbArmT = null; }
+        rbArmed = false;
+        doRebirth();
+      });
+      $("protectCard").addEventListener("click", () => {
+        state.protectOn = !state.protectOn;
+        save(K.protectOn, state.protectOn ? "1" : "0");
+        render();
+      });
+
+      // Modals open/close
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => $(btn.dataset.close).classList.remove("open"));
+      });
+      document.querySelectorAll(".overlay").forEach((ov) => {
+        ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.remove("open"); });
+      });
+
+      // Stats
+      function renderStatsModal() {
+        const sec = getPlaySec();
+        const m = Math.floor(sec / 60), s = sec % 60;
+        const epm = sec > 0 ? (state.tries / (sec / 60)) : 0;
+        const pct = (v) => state.tries > 0 ? ((v / state.tries) * 100).toFixed(1) + "%" : "0.0%";
+        $("stPlaytime").textContent = `${m}분 ${s}초`;
+        $("stEpm").textContent = `${epm.toFixed(1)}회`;
+        $("stTries").textContent = `${fmt(state.tries)}회`;
+        $("stOk").textContent = `${fmt(state.ok)} (${pct(state.ok)})`;
+        $("stKeep").textContent = `${fmt(state.keep)} (${pct(state.keep)})`;
+        $("stDown").textContent = `${fmt(state.down)} (${pct(state.down)})`;
+        $("stBrk").textContent = `${fmt(state.brk)} (${pct(state.brk)})`;
+        $("stDefend").textContent = `${fmt(state.defend)}회`;
+        $("stMaxStreak").textContent = `${fmt(state.maxStreak)}연승`;
+        $("stCurStreak").textContent = `${fmt(state.curStreak)}연승`;
+        $("stBest").textContent = `+${state.best}`;
+        $("stPct").textContent = `${((state.best / MAX_LV) * 100).toFixed(1)}%`;
+        $("stRebirth").textContent = `${fmt(state.rebirth)}회`;
+        const rbSt = getRebirthBuff();
+        $("stRbOk").textContent = `+${rbSt.okPct}%`;
+        $("stRbCost").textContent = `-${rbSt.costPct}%`;
+        $("stRbSell").textContent = `+${rbSt.sellPct}%`;
+      }
+      $("btnStats").addEventListener("click", () => {
+        renderStatsModal();
+        $("statsOverlay").classList.add("open");
+      });
+
+      // Web Ranking — Supabase REST (config.js) or local single-player fallback
+      const NICK_KEY = "sw2_nick";
+      const WEB_PID_KEY = "sw2_web_pid";
+      function getWebPlayerId() {
+        try {
+          let pid = localStorage.getItem(WEB_PID_KEY);
+          if (!pid || pid.length < 8 || pid.length > 64) {
+            if (window.crypto && typeof window.crypto.randomUUID === "function") {
+              pid = window.crypto.randomUUID();
+            } else {
+              pid = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+                const r = (Math.random() * 16) | 0;
+                const v = c === "x" ? r : (r & 0x3) | 0x8;
+                return v.toString(16);
+              });
+            }
+            localStorage.setItem(WEB_PID_KEY, pid);
+          }
+          return pid;
+        } catch (_) {
+          return "anon-" + Math.random().toString(36).slice(2, 12);
+        }
+      }
+      const WEB_PID = getWebPlayerId();
+      const RANK_CFG = (window.SWORD_RANKING_CONFIG && typeof window.SWORD_RANKING_CONFIG === "object") ? window.SWORD_RANKING_CONFIG : {};
+      const SB_URL = String(RANK_CFG.supabaseUrl || "").trim().replace(/\/+$/, "");
+      const SB_KEY = String(RANK_CFG.supabaseAnonKey || "").trim();
+      const SB_TABLE = String(RANK_CFG.table || "sword_rankings").trim() || "sword_rankings";
+      const SB_READY = SB_URL !== "" && SB_KEY !== "";
+
+      let curBoard = "best_lv";
+      let cachedBoards = null;
+      let syncTimer = null;
+      let myNick = localStorage.getItem(NICK_KEY) || "대장장이";
+      let totalPlayersCache = 0;
+
+      function formatBoardVal(board, item) {
+        if (board === "best_lv") return `+${item.best_lv}`;
+        if (board === "gold") return fmtShort(item.gold);
+        if (board === "total_sell") return fmtShort(item.total_sell);
+        if (board === "tries") return `${fmt(item.tries)}회`;
+        if (board === "ok_count") return `${fmt(item.ok_count)}회`;
+        return "";
+      }
+
+      // My record, clamped to the same range as supabase-ranking.sql CHECK constraints
+      function localMeItem() {
+        const clampInt = (v, lo, hi) => {
+          const n = Math.floor(Number(v) || 0);
+          return Math.max(lo, Math.min(hi, n));
+        };
+        const nick = String(myNick || "").trim().slice(0, 16) || "대장장이";
+        return {
+          player_id: WEB_PID,
+          nickname: nick,
+          best_lv: clampInt(state.best, 0, MAX_LV),
+          cur_lv: clampInt(state.lv, 0, MAX_LV),
+          gold: clampInt(state.gold, 0, 1000000000000000),
+          total_sell: clampInt(state.totalSell, 0, 1000000000000000),
+          tries: clampInt(state.tries, 0, 2000000000),
+          ok_count: clampInt(state.ok, 0, 2000000000),
+          brk_count: clampInt(state.brk, 0, 2000000000),
+          rebirth: clampInt(state.rebirth, 0, 1000000)
+        };
+      }
+
+      // Local mode: only my own record from this browser, shown as rank 1
+      function buildLocalBoards() {
+        const me = localMeItem();
+        const row = { rank: 1, player_id: me.player_id, nickname: me.nickname, best_lv: me.best_lv, cur_lv: me.cur_lv, gold: me.gold, total_sell: me.total_sell, tries: me.tries, ok_count: me.ok_count, brk_count: me.brk_count, rebirth: me.rebirth };
+        return { total_players: 1, best_lv: [row], gold: [row], total_sell: [row], tries: [row], ok_count: [row] };
+      }
+
+      function renderRankBoards(boards) {
+        if (!boards) return;
+        cachedBoards = boards;
+        $("rankTotalPlayers").textContent = `참여자 ${fmt(boards.total_players || 0)}명`;
+        const list = $("rankList");
+        list.innerHTML = "";
+        const rows = boards[curBoard] || [];
+        if (rows.length === 0) {
+          const empty = document.createElement("div");
+          empty.style.cssText = "text-align:center; padding:24px 8px; color:var(--muted); font-size:13px;";
+          empty.textContent = "아직 등록된 기록이 없어요. 위 '반영' 버튼을 눌러 첫 1등을 차지해 보세요!";
+          list.appendChild(empty);
+          return;
+        }
+        rows.forEach((it) => {
+          const row = document.createElement("div");
+          row.className = "rank-item" + (it.rank <= 3 ? ` top${it.rank}` : "");
+          const rNum = document.createElement("span");
+          rNum.className = "rank-num";
+          rNum.textContent = it.rank === 1 ? "🥇" : (it.rank === 2 ? "🥈" : (it.rank === 3 ? "🥉" : String(it.rank)));
+          const rNm = document.createElement("span");
+          rNm.className = "rank-name";
+          rNm.textContent = it.nickname || "대장장이";
+          if (it.player_id && it.player_id === WEB_PID) {
+            const meTag = document.createElement("span");
+            meTag.style.cssText = "margin-left:4px; font-size:10.5px; color:var(--ok); font-weight:800;";
+            meTag.textContent = "(나)";
+            rNm.appendChild(meTag);
+          }
+          if (it.rebirth > 0) {
+            const rbTag = document.createElement("span");
+            rbTag.style.cssText = "margin-left:4px; font-size:10.5px; color:#ffd700; font-weight:800;";
+            rbTag.textContent = `🔄${it.rebirth}`;
+            rNm.appendChild(rbTag);
+          }
+          const rVal = document.createElement("span");
+          rVal.className = "rank-val";
+          rVal.textContent = formatBoardVal(curBoard, it);
+          row.appendChild(rNum);
+          row.appendChild(rNm);
+          row.appendChild(rVal);
+          list.appendChild(row);
+        });
+      }
+
+      function updateRankBanner() {
+        const banner = $("rankDbBanner");
+        if (!banner) return;
+        banner.textContent = "실시간 통합 랭킹 DB 연결 전입니다 (config.js 설정 필요)";
+        banner.style.display = SB_READY ? "none" : "";
+      }
+
+      function sbHeaders(extra) {
+        return Object.assign({
+          apikey: SB_KEY,
+          Authorization: "Bearer " + SB_KEY
+        }, extra || {});
+      }
+
+      function sbOrderFor(board) {
+        if (board === "gold") return "gold.desc,best_lv.desc";
+        if (board === "total_sell") return "total_sell.desc,best_lv.desc";
+        if (board === "tries") return "tries.desc,best_lv.desc";
+        if (board === "ok_count") return "ok_count.desc,best_lv.desc";
+        return "best_lv.desc,tries.desc";
+      }
+
+      function fetchTotalPlayers() {
+        const url = `${SB_URL}/rest/v1/${encodeURIComponent(SB_TABLE)}?select=player_id`;
+        return fetch(url, { method: "HEAD", headers: sbHeaders({ Prefer: "count=exact", Range: "0-0" }) })
+          .then((r) => {
+            const cr = r.headers.get("content-range") || "";
+            const total = cr.indexOf("/") >= 0 ? parseInt(cr.split("/").pop(), 10) : NaN;
+            if (Number.isFinite(total) && total >= 0) totalPlayersCache = total;
+          })
+          .catch(() => {});
+      }
+
+      function fetchSupabaseBoards() {
+        const boards = ["best_lv", "gold", "total_sell", "tries", "ok_count"];
+        const base = `${SB_URL}/rest/v1/${encodeURIComponent(SB_TABLE)}`;
+        return Promise.all(boards.map((b) => {
+          const url = `${base}?select=player_id,nick,best_lv,cur_lv,gold,total_sell,tries,ok_count,brk_count,rebirth&order=${sbOrderFor(b)}&limit=100`;
+          return fetch(url, { headers: sbHeaders() })
+            .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+            .then((rows) => ({ board: b, rows: Array.isArray(rows) ? rows : [] }));
+        })).then((results) => {
+          const out = { total_players: totalPlayersCache || 0 };
+          let maxLen = 0;
+          results.forEach(({ board, rows }) => {
+            if (rows.length > maxLen) maxLen = rows.length;
+            out[board] = rows.map((row, idx) => ({
+              rank: idx + 1,
+              player_id: row.player_id,
+              nickname: row.nick || "대장장이",
+              best_lv: Number(row.best_lv) || 0,
+              cur_lv: Number(row.cur_lv) || 0,
+              gold: Number(row.gold) || 0,
+              total_sell: Number(row.total_sell) || 0,
+              tries: Number(row.tries) || 0,
+              ok_count: Number(row.ok_count) || 0,
+              brk_count: Number(row.brk_count) || 0,
+              rebirth: Number(row.rebirth) || 0
+            }));
+          });
+          if (!out.total_players) out.total_players = maxLen;
+          return out;
+        });
+      }
+
+      function sbUpsert() {
+        const me = localMeItem();
+        const payload = {
+          player_id: me.player_id,
+          nick: me.nickname,
+          best_lv: me.best_lv,
+          cur_lv: me.cur_lv,
+          gold: me.gold,
+          total_sell: me.total_sell,
+          tries: me.tries,
+          ok_count: me.ok_count,
+          brk_count: me.brk_count,
+          rebirth: me.rebirth
+        };
+        const url = `${SB_URL}/rest/v1/${encodeURIComponent(SB_TABLE)}?on_conflict=player_id`;
+        return fetch(url, {
+          method: "POST",
+          headers: sbHeaders({
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=minimal"
+          }),
+          body: JSON.stringify(payload)
+        }).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return true; });
+      }
+
+      function syncRanking(force) {
+        if (!SB_READY) {
+          renderRankBoards(buildLocalBoards());
+          if (force) $("rankSyncMsg").textContent = "내 기록 저장됨 (로컬)";
+          return;
+        }
+        if (force) $("rankSyncMsg").textContent = "기록 반영 중...";
+        sbUpsert()
+          .then(() => fetchTotalPlayers())
+          .then(() => fetchSupabaseBoards())
+          .then((boards) => {
+            renderRankBoards(boards);
+            if (force) $("rankSyncMsg").textContent = "반영 완료!";
+          })
+          .catch(() => {
+            if (force) $("rankSyncMsg").textContent = "연결 실패 (잠시 후 다시 시도)";
+            if (!cachedBoards) renderRankBoards(buildLocalBoards());
+          });
+      }
+
+      function scheduleRankSync(force) {
+        if (syncTimer) clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => syncRanking(force), force ? 0 : 1800);
+      }
+
+      function refreshRankings() {
+        if (!SB_READY) {
+          renderRankBoards(buildLocalBoards());
+          return;
+        }
+        fetchSupabaseBoards()
+          .then((boards) => renderRankBoards(boards))
+          .catch(() => {});
+      }
+
+      $("rankTabs").querySelectorAll(".rank-tab").forEach((t) => {
+        t.addEventListener("click", () => {
+          $("rankTabs").querySelectorAll(".rank-tab").forEach((x) => x.classList.remove("active"));
+          t.classList.add("active");
+          curBoard = t.dataset.board;
+          renderRankBoards(cachedBoards);
+        });
+      });
+
+      $("rankSyncBtn").addEventListener("click", () => {
+        const val = $("rankNickInput").value.trim().slice(0, 16);
+        if (val) {
+          myNick = val;
+          localStorage.setItem(NICK_KEY, myNick);
+        }
+        syncRanking(true);
+      });
+
+      $("btnRank").addEventListener("click", () => {
+        $("rankNickInput").value = myNick;
+        updateRankBanner();
+        $("rankSyncMsg").textContent = SB_READY ? "실시간 통합 랭킹 자동 집계" : "로컬 기록 모드 (이 브라우저에만 저장)";
+        if (SB_READY) {
+          if (cachedBoards) renderRankBoards(cachedBoards);
+          refreshRankings();
+        } else {
+          renderRankBoards(buildLocalBoards());
+        }
+        $("rankOverlay").classList.add("open");
+      });
+
+      updateRankBanner();
+
+      // Probability table (uses live getRates so boost & scroll state reflect immediately)
+      function fmtCompactCost(n) {
+        if (n >= 10000) {
+          const m = n / 10000;
+          return (Number.isInteger(m) ? m : m.toFixed(1)) + "만";
+        }
+        return fmt(n);
+      }
+      function renderProbModal() {
+        const tb = $("probTbody");
+        tb.innerHTML = "";
+        for (let i = 0; i < MAX_LV; i++) {
+          const sw = SWORDS[i];
+          const rt = getRates(i, false);
+          const tr = document.createElement("tr");
+          if (i === state.lv) tr.className = "cur-row";
+          tr.innerHTML = `
+            <td>+${i}→+${i + 1}</td>
+            <td>${fmtCompactCost(sw.cost)}</td>
+            <td class="c-ok">${rt.ok}%</td>
+            <td class="c-keep">${rt.keep}%</td>
+            <td class="c-down">${rt.down}%</td>
+            <td class="c-bad">${rt.brk}%</td>
+            <td class="c-blue">${sw.def > 0 ? sw.def : "-"}</td>
+            <td style="color:var(--gold); font-weight:700;">${["b5", "b10", "b15"].some((k) => isBoostActive(k, i)) ? getBoostNeed(i) : "-"}</td>
+          `;
+          tb.appendChild(tr);
+        }
+      }
+      $("btnProb").addEventListener("click", () => {
+        renderProbModal();
+        $("probOverlay").classList.add("open");
+      });
+
+      // Codex
+      function renderDexModal() {
+        $("dxBest").textContent = `+${state.best}`;
+        $("dxTotalSell").textContent = fmtShort(state.totalSell);
+        $("dxTriesOk").textContent = `${fmt(state.tries)} / ${fmt(state.ok)}`;
+        $("dxBrk").textContent = fmt(state.brk);
+        const list = $("dexList");
+        list.innerHTML = "";
+        SWORDS.forEach((sw) => {
+          const found = state.dex.includes(sw.lv);
+          const row = document.createElement("div");
+          row.className = "dex-item" + (found ? "" : " locked");
+          row.innerHTML = `
+            <div class="dex-left">
+              <span class="dex-dot" style="background:${sw.color}; opacity:${found ? 1 : 0.4};"></span>
+              <div>
+                <div class="dex-nm">${found ? sw.name : "???"}</div>
+                <div class="dex-sub">+${sw.lv} · ${sw.tier} · 판매 ${fmtShort(getSellPrice(sw.lv))}</div>
+              </div>
+            </div>
+            <div class="dex-flag">${found ? "발견" : "미발견"}</div>
+          `;
+          list.appendChild(row);
+        });
+      }
+      $("btnDex").addEventListener("click", () => {
+        renderDexModal();
+        $("dexOverlay").classList.add("open");
+      });
+
+      // Live refresh helper whenever any modal is open
+      function refreshOpenModals() {
+        if ($("statsOverlay").classList.contains("open")) renderStatsModal();
+        if ($("probOverlay").classList.contains("open")) renderProbModal();
+        if ($("dexOverlay").classList.contains("open")) renderDexModal();
+      }
+      let liveTickCount = 0;
+      setInterval(() => {
+        liveTickCount++;
+        if ($("statsOverlay").classList.contains("open")) renderStatsModal();
+        if ($("rankOverlay").classList.contains("open") && liveTickCount % 3 === 0) refreshRankings();
+      }, 1000);
+
+      $("dexResetBtn").addEventListener("click", () => {
+        stopAutoAll();
+        Object.assign(state, { lv: 0, gold: 50000, scrolls: 3, best: 0, tries: 0, ok: 0, keep: 0, down: 0, brk: 0, defend: 0, totalSell: 0, curStreak: 0, maxStreak: 0, playSec: 0, dex: [0], rebirth: 0 });
+        sessionStart = Date.now();
+        save(K.lv, 0); save(K.gold, 50000); save(K.scrolls, 3); save(K.best, 0);
+        save(K.tries, 0); save(K.ok, 0); save(K.keep, 0); save(K.down, 0); save(K.brk, 0);
+        save(K.defend, 0); save(K.totalSell, 0); save(K.curStreak, 0); save(K.maxStreak, 0);
+        save(K.playSec, 0); save(K.dex, "[0]"); save(K.rebirth, 0);
+        state.b5 = 0; state.b10 = 0; state.b15 = 0;
+        state.b5On = false; state.b10On = false; state.b15On = false;
+        state.premOn = false; state.premFrom = RANGE_DEF.prem[0]; state.premTo = RANGE_DEF.prem[1];
+        state.b5From = RANGE_DEF.b5[0]; state.b5To = RANGE_DEF.b5[1];
+        state.b10From = RANGE_DEF.b10[0]; state.b10To = RANGE_DEF.b10[1];
+        state.b15From = RANGE_DEF.b15[0]; state.b15To = RANGE_DEF.b15[1];
+        state.turboOn = false;
+        save(K.b5, 0); save(K.b10, 0); save(K.b15, 0);
+        save(K.b5On, "0"); save(K.b10On, "0"); save(K.b15On, "0");
+        save(K.premOn, "0"); save(K.premFrom, RANGE_DEF.prem[0]); save(K.premTo, RANGE_DEF.prem[1]);
+        save(K.b5From, RANGE_DEF.b5[0]); save(K.b5To, RANGE_DEF.b5[1]);
+        save(K.b10From, RANGE_DEF.b10[0]); save(K.b10To, RANGE_DEF.b10[1]);
+        save(K.b15From, RANGE_DEF.b15[0]); save(K.b15To, RANGE_DEF.b15[1]);
+        save(K.turboOn, "0");
+        renderTargetOptions();
+        $("dexOverlay").classList.remove("open");
+        setMsg("", "기록을 초기화했어요.");
+        render();
+      });
+
+      // Settings
+      const tSel = $("setTargetSel");
+      function renderTargetOptions() {
+        tSel.innerHTML = "";
+        const oOff = document.createElement("option"); oOff.value = "0"; oOff.textContent = "꺼짐"; tSel.appendChild(oOff);
+        for (let i = 1; i <= MAX_LV; i++) {
+          const op = document.createElement("option");
+          op.value = String(i);
+          op.textContent = `+${i} (${fmtShort(getSellPrice(i))})`;
+          tSel.appendChild(op);
+        }
+        if (state.targetLv > MAX_LV) state.targetLv = MAX_LV;
+        tSel.value = String(state.targetLv);
+      }
+      renderTargetOptions();
+      $("btnSettings").addEventListener("click", () => $("settingsOverlay").classList.add("open"));
+      $("setSoundSw").addEventListener("click", () => { state.sound = !state.sound; save(K.sound, state.sound ? "1" : "0"); render(); });
+      $("setReEnhSw").addEventListener("click", () => { state.reEnh = !state.reEnh; save(K.reEnh, state.reEnh ? "1" : "0"); render(); });
+      $("setTurboSw").addEventListener("click", toggleTurbo);
+      $("setAutoSellSw").addEventListener("click", () => { state.autoSell = !state.autoSell; save(K.autoSell, state.autoSell ? "1" : "0"); render(); });
+      $("setLowGoldSellSw").addEventListener("click", () => { state.lowGoldSell = !state.lowGoldSell; save(K.lowGoldSell, state.lowGoldSell ? "1" : "0"); render(); });
+      tSel.addEventListener("change", (e) => { state.targetLv = Math.max(0, Math.min(MAX_LV, Number(e.target.value) || 0)); save(K.targetLv, state.targetLv); render(); });
+
+      // Premium Boost controls (+20%, 5x cost, configurable stage range)
+      const pfSel = $("setPremFromSel"), ptSel = $("setPremToSel");
+      for (let i = 0; i < MAX_LV; i++) {
+        const o1 = document.createElement("option"); o1.value = String(i); o1.textContent = `+${i}`; pfSel.appendChild(o1);
+        const o2 = document.createElement("option"); o2.value = String(i); o2.textContent = `+${i}`; ptSel.appendChild(o2);
+      }
+      pfSel.value = String(state.premFrom);
+      ptSel.value = String(state.premTo);
+      const togglePrem = () => { state.premOn = !state.premOn; save(K.premOn, state.premOn ? "1" : "0"); render(); };
+      $("premSwitch").addEventListener("click", togglePrem);
+      $("setPremSw").addEventListener("click", togglePrem);
+      pfSel.addEventListener("change", (e) => { state.premFrom = Number(e.target.value); save(K.premFrom, state.premFrom); render(); });
+      ptSel.addEventListener("change", (e) => { state.premTo = Number(e.target.value); save(K.premTo, state.premTo); render(); });
+
+      // Probability boost scroll range controls (auto-apply only inside [from, to])
+      [["b5", "setB5FromSel", "setB5ToSel", K.b5From, K.b5To],
+       ["b10", "setB10FromSel", "setB10ToSel", K.b10From, K.b10To],
+       ["b15", "setB15FromSel", "setB15ToSel", K.b15From, K.b15To]].forEach(([key, fromId, toId, kFrom, kTo]) => {
+        const fSel = $(fromId), toSel = $(toId);
+        for (let i = 0; i < MAX_LV; i++) {
+          const o1 = document.createElement("option"); o1.value = String(i); o1.textContent = `+${i}`; fSel.appendChild(o1);
+          const o2 = document.createElement("option"); o2.value = String(i); o2.textContent = `+${i}`; toSel.appendChild(o2);
+        }
+        fSel.value = String(state[key + "From"]);
+        toSel.value = String(state[key + "To"]);
+        const onRangeChange = (which, kStore) => (e) => {
+          state[key + which] = Math.max(0, Math.min(MAX_LV - 1, Number(e.target.value)));
+          save(kStore, state[key + which]);
+          render();
+          renderProbModal();
+        };
+        fSel.addEventListener("change", onRangeChange("From", kFrom));
+        toSel.addEventListener("change", onRangeChange("To", kTo));
+      });
+
+      // Boost chip toggles (stackable)
+      [["5", "b5On", K.b5On], ["10", "b10On", K.b10On], ["15", "b15On", K.b15On]].forEach(([p, key, sk]) => {
+        $("boostBtn" + p).addEventListener("click", () => {
+          state[key] = !state[key];
+          save(sk, state[key] ? "1" : "0");
+          render();
+        });
+      });
+
+      // Scroll & Boost Shop (4 tabs)
+      let shopItem = "protect";
+      function getShopPrice() { return shopItem === "protect" ? SCROLL_PRICE : BOOST_PRICE[shopItem]; }
+      function getShopOwn() { return shopItem === "protect" ? state.scrolls : state[shopItem]; }
+      function updateShopUI() {
+        const unit = getShopPrice();
+        const maxBuy = Math.floor(state.gold / unit);
+        let q = Math.max(1, Math.floor(Number($("qtyInput").value) || 1));
+        $("qtyInput").value = String(q);
+        $("shopTitle").textContent = `📜 ${BOOST_NAME[shopItem]} 구매`;
+        $("shopOwnLabel").textContent = `보유 ${BOOST_NAME[shopItem]}`;
+        $("shopGold").textContent = fmtShort(state.gold);
+        $("shopScrolls").textContent = fmt(getShopOwn()) + "장";
+        const curNeed = shopItem === "protect" ? (SWORDS[state.lv]?.def || 0) : getBoostNeed(state.lv);
+        if (shopItem === "protect") {
+          $("shopDesc").innerHTML = `파괴·하락 발생 시 검을 보호해요.<br/>현재 <strong>+${state.lv}</strong> 단계 소모: <strong>${curNeed > 0 ? curNeed + "장" : "없음 (파괴 0%)"}</strong>`;
+        } else {
+          const pctMap = { b5: "3.5", b10: "7.5", b15: "15" };
+          const rLo = Math.min(state[shopItem + "From"], state[shopItem + "To"]);
+          const rHi = Math.max(state[shopItem + "From"], state[shopItem + "To"]);
+          $("shopDesc").innerHTML = `현재 성공 확률의 <strong>+${pctMap[shopItem]}%</strong> 추가 · <strong>3종 중복 최대 +26%</strong><br/>적용 구간 <strong>+${rLo}~+${rHi}</strong> · 현재 <strong>+${state.lv}</strong> 단계 소모: <strong>${curNeed > 0 ? curNeed + "장" : "없음"}</strong>`;
+        }
+        $("shopMaxInfo").textContent = `장당 ${fmt(unit)} G · 최대 ${fmt(maxBuy)}장 구매 가능`;
+        $("shopTotal").textContent = fmtShort(q * unit);
+        $("shopBuyBtn").textContent = `📜 ${fmt(q)}장 구매하기`;
+      }
+      function openShop() { $("qtyInput").value = "1"; updateShopUI(); $("shopOverlay").classList.add("open"); }
+      $("shopTabs").querySelectorAll(".shop-tab").forEach((t) => {
+        t.addEventListener("click", () => {
+          $("shopTabs").querySelectorAll(".shop-tab").forEach((x) => x.classList.remove("active"));
+          t.classList.add("active");
+          shopItem = t.dataset.item;
+          updateShopUI();
+        });
+      });
+      $("openShopBtn").addEventListener("click", openShop);
+      $("topShopBtn").addEventListener("click", openShop);
+      $("qtyMinus").addEventListener("click", () => { $("qtyInput").value = String(Math.max(1, (Number($("qtyInput").value) || 1) - 1)); updateShopUI(); });
+      $("qtyPlus").addEventListener("click", () => { $("qtyInput").value = String((Number($("qtyInput").value) || 1) + 1); updateShopUI(); });
+      $("qtyInput").addEventListener("input", updateShopUI);
+      document.querySelectorAll(".quick-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const unit = getShopPrice();
+          const maxBuy = Math.max(1, Math.floor(state.gold / unit));
+          $("qtyInput").value = b.dataset.qty === "max" ? String(maxBuy) : b.dataset.qty;
+          updateShopUI();
+        });
+      });
+      $("shopBuyBtn").addEventListener("click", () => {
+        const q = Math.max(1, Math.floor(Number($("qtyInput").value) || 1));
+        const unit = getShopPrice();
+        const total = q * unit;
+        if (state.gold < total) {
+          setMsg("bad", `골드 부족 (${fmtShort(total)} 필요)`);
+          playTone("keep");
+          return;
+        }
+        state.gold -= total; save(K.gold, state.gold);
+        if (shopItem === "protect") { state.scrolls += q; save(K.scrolls, state.scrolls); }
+        else { state[shopItem] += q; save(K[shopItem], state[shopItem]); }
+        playTone("sell");
+        updateShopUI();
+        render();
+        $("shopOverlay").classList.remove("open");
+        setMsg("ok", `📜 ${BOOST_NAME[shopItem]} ${fmt(q)}장 구매 완료!`);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
