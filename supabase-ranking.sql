@@ -74,3 +74,9 @@ create policy "sword_rankings_public_update"
   to anon, authenticated
   using (true)
   with check (true);
+
+-- Data API(PostgREST) 역할에 테이블 권한 부여.
+-- 2026-05-30 이후 생성된 Supabase 프로젝트는 public 스키마의 새 테이블에
+-- anon/authenticated 권한을 자동 부여하지 않으므로 GRANT를 따로 실행해야 한다.
+-- (삭제 권한은 주지 않는다 — DELETE 정책도 없음)
+grant select, insert, update on table public.sword_rankings to anon, authenticated;

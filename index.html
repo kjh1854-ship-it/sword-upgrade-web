@@ -2738,10 +2738,11 @@
       }
 
       function sbHeaders(extra) {
-        return Object.assign({
-          apikey: SB_KEY,
-          Authorization: "Bearer " + SB_KEY
-        }, extra || {});
+        const headers = { apikey: SB_KEY };
+        // 신규 sb_publishable_... 키는 apikey 헤더만으로 anon 역할이 인증된다.
+        // JWT 형식(eyJ...)의 레거시 anon 키일 때만 Authorization: Bearer를 함께 보낸다.
+        if (SB_KEY.indexOf("eyJ") === 0) headers.Authorization = "Bearer " + SB_KEY;
+        return Object.assign(headers, extra || {});
       }
 
       function sbOrderFor(board) {
