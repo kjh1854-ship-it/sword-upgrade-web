@@ -1173,6 +1173,12 @@
       padding: 0 8px;
       outline: none;
     }
+    .lv50-help {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+      word-break: keep-all;
+    }
 
     /* Scroll shop */
     .qty-row { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; }
@@ -1551,6 +1557,18 @@
         </div>
         <button type="button" class="switch" id="setAutoSellSw"></button>
       </div>
+      <div class="set-card dark" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div>
+          <div class="set-title" style="color:var(--gold);">👑 +50강 도달 시 동작</div>
+          <div class="set-sub" id="setLv50Sub">정지 · +50 도달 시 직접 선택</div>
+        </div>
+        <select class="set-select" id="lv50ActionSel" style="max-width:none; width:100%; min-height:44px;">
+          <option value="stop">정지 (직접 선택)</option>
+          <option value="sell">자동 판매 (골드 획득)</option>
+          <option value="rebirth">자동 환생 (+1 환생)</option>
+        </select>
+        <div class="lv50-help" id="lv50Help">자동 판매·환생 시 '다시 강화'가 켜져 있으면 +0강부터 계속 자동 강화됩니다.</div>
+      </div>
       <div class="set-card dark" style="border-color:rgba(245,197,66,0.3);">
         <div>
           <div class="set-title" style="color:var(--gold);">👑 프리미엄 부스트 (+20% · 하락-5% · ×5)</div>
@@ -1743,6 +1761,7 @@
         maxStreak: "sw2_max_streak", playSec: "sw2_play_sec", dex: "sw2_dex",
         protectOn: "sw2_protect_on", sound: "sw2_sound", reEnh: "sw2_re_enh",
         targetLv: "sw2_target_lv", autoSell: "sw2_auto_sell", lowGoldSell: "sw2_low_gold_sell",
+        lv50Action: "sw2_lv50_action",
         b5: "sw2_b5", b10: "sw2_b10", b15: "sw2_b15",
         b5On: "sw2_b5_on", b10On: "sw2_b10_on", b15On: "sw2_b15_on",
         premOn: "sw2_prem_on", premFrom: "sw2_prem_from", premTo: "sw2_prem_to",
@@ -1752,8 +1771,10 @@
         rebirth: "sw2_rebirth"
       };
 
+      const LV50_ACTIONS = ["stop", "sell", "rebirth"];
       const rNum = (k, d) => { const v = localStorage.getItem(k); if (v === null) return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
       const rBool = (k, d) => { const v = localStorage.getItem(k); return v === null ? d : v === "1"; };
+      const rEnum = (k, allowed, d) => { const v = localStorage.getItem(k); return allowed.indexOf(v) >= 0 ? v : d; };
       const save = (k, v) => localStorage.setItem(k, String(v));
       const fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
       const fmtShortNum = (n) => {
@@ -1803,6 +1824,7 @@
         sound: rBool(K.sound, true),
         reEnh: rBool(K.reEnh, true),
         targetLv: Math.min(MAX_LV, Math.max(0, rNum(K.targetLv, 0))),
+        lv50Action: rEnum(K.lv50Action, LV50_ACTIONS, "stop"),
         autoSell: rBool(K.autoSell, false),
         lowGoldSell: rBool(K.lowGoldSell, false),
         b5: Math.max(0, rNum(K.b5, 0)),
@@ -2353,13 +2375,20 @@
         $("setTurboSub").textContent = state.turboOn ? "켜짐 · 172ms · 강화비 +20% 적용 중" : "꺼짐 · 345ms → 172ms · 강화비 20% 추가";
         $("setTargetSel").value = String(state.targetLv);
         const targetAtMax = state.targetLv >= MAX_LV;
+        const lv50ActionLabel = state.lv50Action === "sell" ? "자동 판매" : (state.lv50Action === "rebirth" ? "자동 환생" : "정지");
         $("setTargetSub").textContent = state.targetLv > 0
-          ? (targetAtMax ? "+50 달성 시 멈춤 · 자동 판매 보류" : `+${state.targetLv} 달성 시 ${state.autoSell ? "자동 판매 후 계속" : "멈춤"}`)
+          ? (targetAtMax ? `+50 달성 시 ${lv50ActionLabel} (+50 동작 설정)` : `+${state.targetLv} 달성 시 ${state.autoSell ? "자동 판매 후 계속" : "멈춤"}`)
           : "꺼짐";
         $("setAutoSellSw").classList.toggle("on", state.autoSell);
         $("setAutoSellSub").textContent = state.autoSell && state.targetLv > 0
-          ? (targetAtMax ? "켜짐 · +50 도달 시 자동 판매 보류 (멈춤)" : `켜짐 · +${state.targetLv} 도달 시 자동 판매`)
+          ? (targetAtMax ? `켜짐 · +50 도달 시 ${lv50ActionLabel} (+50 동작 설정)` : `켜짐 · +${state.targetLv} 도달 시 자동 판매`)
           : `꺼짐${state.targetLv > 0 ? ` · +${state.targetLv} 도달 시 멈춤` : ""}`;
+        $("lv50ActionSel").value = state.lv50Action;
+        $("setLv50Sub").textContent = state.lv50Action === "stop"
+          ? "정지 · +50 도달 시 직접 선택"
+          : (state.lv50Action === "sell"
+            ? (state.reEnh ? "자동 판매 · +50 도달 시 판매 후 계속 강화" : "자동 판매 · +50 도달 시 판매 후 정지")
+            : (state.reEnh ? "자동 환생 · +50 도달 시 환생 후 계속 강화" : "자동 환생 · +50 도달 시 환생 후 정지"));
         $("setLowGoldSellSw").classList.toggle("on", state.lowGoldSell);
         $("setLowGoldSellSub").textContent = state.lowGoldSell ? "켜짐 · 골드 부족 시 현재 검(1강↑) 자동 판매 후 계속" : "꺼짐 · 골드 부족하면 멈춤";
 
@@ -2474,8 +2503,31 @@
           playTone(isSuper ? "super" : "ok");
           scheduleRankSync(false);
 
-          // +50 도달: autoSell 여부와 관계없이 자동 판매하지 않고 정지 (환생 보호)
+          // +50 도달: 설정(lv50Action)에 따라 정지 / 자동 판매 / 자동 환생
           if (state.lv >= MAX_LV) {
+            if (state.lv50Action === "sell") {
+              const price50 = getSellPrice(MAX_LV);
+              state.gold += price50;
+              save(K.gold, state.gold);
+              state.totalSell += price50;
+              save(K.totalSell, state.totalSell);
+              state.lv = 0;
+              save(K.lv, 0);
+              playTone("sell");
+              spawnSparks("#ffd700", 26);
+              spawnHammerAndText("#ffd700", "🎉 +50강 자동 판매!");
+              flash("pop", "flash-super");
+              setMsg("super", `🎉 +50강 자동 판매! +${fmtShort(price50)}`);
+              render();
+              scheduleRankSync(false);
+              if (!state.reEnh) { stopAutoAll(); return false; }
+              return true;
+            }
+            if (state.lv50Action === "rebirth") {
+              doRebirth(true);
+              if (!state.reEnh) { stopAutoAll(); return false; }
+              return true;
+            }
             setMsg("super", "🎉 +50강 도달! 환생 또는 판매하세요!");
             playTone("super");
             spawnSparks("#ffd700", 26);
@@ -2675,9 +2727,9 @@
 
       // Rebirth (환생) — only armed/visible at +50, resets current sword lv to +0 only
       let rbArmed = false, rbArmT = null;
-      function doRebirth() {
+      function doRebirth(auto) {
         if (state.lv < MAX_LV) return;
-        stopAutoAll();
+        if (!auto) stopAutoAll();
         state.rebirth = Math.max(0, Math.floor(state.rebirth || 0)) + 1;
         state.lv = 0;
         state.curStreak = 0;
@@ -2686,10 +2738,10 @@
         save(K.curStreak, 0);
         playTone("super");
         spawnSparks("#ffd700", 26);
-        spawnHammerAndText("#ffd700", "🔄 환생!");
+        spawnHammerAndText("#ffd700", auto ? "🎉 자동 환생!" : "🔄 환생!");
         flash("pop", "flash-super");
         renderTargetOptions();
-        setMsg("super", `🔄 ${state.rebirth}환생! ${getRebirthLabel()}`);
+        setMsg("super", auto ? `🎉 +50강 자동 환생! ${state.rebirth}환생` : `🔄 ${state.rebirth}환생! ${getRebirthLabel()}`);
         render();
         scheduleRankSync(false);
       }
@@ -2776,6 +2828,7 @@
         sw2_auto_sell: ["bool"],
         sw2_low_gold_sell: ["bool"],
         sw2_target_lv: ["int", 0, 50],
+        sw2_lv50_action: ["enum", ["stop", "sell", "rebirth"]],
         sw2_b5: ["int", 0, 2000000000],
         sw2_b10: ["int", 0, 2000000000],
         sw2_b15: ["int", 0, 2000000000],
@@ -2878,6 +2931,11 @@
           const field = TRANSFER_FIELD[key];
           if (!field) return;
           if (spec[0] === "bool") { out[key] = state[field] ? 1 : 0; return; }
+          if (spec[0] === "enum") {
+            const ev = state[field];
+            out[key] = spec[1].indexOf(ev) >= 0 ? ev : spec[1][0];
+            return;
+          }
           if (spec[0] === "int") {
             let v = Math.floor(Number(field === "playSec" ? getPlaySec() : state[field]));
             if (!isFinite(v)) v = 0;
@@ -2925,6 +2983,11 @@
             const off = v === false || v === 0 || v === "0" || v === "false";
             if (!on && !off) return;
             values[key] = on ? "1" : "0";
+            count++;
+          } else if (spec[0] === "enum") {
+            if (v === null || typeof v === "boolean" || typeof v === "object") return;
+            const sv = String(v).trim();
+            values[key] = spec[1].indexOf(sv) >= 0 ? sv : spec[1][0];
             count++;
           } else if (spec[0] === "int") {
             if (v === null || typeof v === "boolean" || typeof v === "object") return;
@@ -3455,6 +3518,12 @@
       $("setAutoSellSw").addEventListener("click", () => { state.autoSell = !state.autoSell; save(K.autoSell, state.autoSell ? "1" : "0"); render(); });
       $("setLowGoldSellSw").addEventListener("click", () => { state.lowGoldSell = !state.lowGoldSell; save(K.lowGoldSell, state.lowGoldSell ? "1" : "0"); render(); });
       tSel.addEventListener("change", (e) => { state.targetLv = Math.max(0, Math.min(MAX_LV, Number(e.target.value) || 0)); save(K.targetLv, state.targetLv); render(); });
+      $("lv50ActionSel").addEventListener("change", (e) => {
+        const v = e && e.target ? e.target.value : "stop";
+        state.lv50Action = LV50_ACTIONS.indexOf(v) >= 0 ? v : "stop";
+        save(K.lv50Action, state.lv50Action);
+        render();
+      });
 
       // Premium Boost controls (+20%, 5x cost, configurable stage range)
       const pfSel = $("setPremFromSel"), ptSel = $("setPremToSel");
